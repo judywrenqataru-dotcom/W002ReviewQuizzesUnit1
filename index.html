@@ -190,6 +190,19 @@ var store = {
   del: function (k) { try { localStorage.removeItem('w002_' + k); } catch (e) { delete this.mem[k]; } }
 };
 function profile() { return store.get('profile'); }
+// Teacher sign-in lives only in this browser tab session (sessionStorage) and lasts at most 3 hours.
+// The PIN is never kept on the device after the tab closes; only the class code is remembered.
+var tsession = {
+  key: 'w002_tsession', mem: null,
+  get: function () {
+    var v = null; try { v = JSON.parse(sessionStorage.getItem(this.key)); } catch (e) { v = this.mem; }
+    if (v && v.exp > Date.now()) return v;
+    this.del(); return null;
+  },
+  set: function (v) { v.exp = Date.now() + 3 * 60 * 60 * 1000; try { sessionStorage.setItem(this.key, JSON.stringify(v)); } catch (e) { this.mem = v; } store.set('tcode', v.code); },
+  del: function () { try { sessionStorage.removeItem(this.key); } catch (e) {} this.mem = null; }
+};
+store.del('teacher');   // remove sign-ins saved by the earlier version (they kept the PIN)
 function deviceId() {
   var d = store.get('device');
   if (!d) { d = Math.random().toString(36).slice(2, 10); store.set('device', d); }
@@ -262,7 +275,7 @@ function renderHome() {
       '<div class="unittabs" id="tabs"></div><div id="qlist"></div>' +
       '<footer><a href="#" id="tlink">For teachers</a></footer></div>');
     app.appendChild(c);
-    var tch = store.get('teacher');
+    var tch = tsession.get();
     if (tch && tch.code) {
       var tb = el('<div class="plain row" style="margin-bottom:6px"><span>Teacher view: Class <b>' + esc(tch.code) + '</b>' + (tch.teacher ? ' · ' + esc(tch.teacher) : '') + '</span><span class="spacer"></span><button class="btn small" id="tres">Open results</button></div>');
       c.insertBefore(tb, c.querySelector('#tabs'));
@@ -650,12 +663,12 @@ function renderQuiz(id) {
 /* ================= Teachers ================= */
 function renderTeacher() {
   setWho();
-  var saved = store.get('teacher') || {};
+  var saved = { code: store.get('tcode') || '' };
   app.innerHTML = '';
   var c = el('<div><h1>For teachers</h1>' +
     '<div class="card"><h2 style="margin-top:0">See your class results</h2>' +
     '<label for="tc">Class code</label><input type="text" id="tc" autocapitalize="characters" value="' + esc(saved.code || '') + '">' +
-    '<label for="tp">Teacher PIN</label><input type="password" id="tp" inputmode="numeric" value="' + esc(saved.pin || '') + '">' +
+    '<label for="tp">Teacher PIN</label><input type="password" id="tp" inputmode="numeric" autocomplete="off" value="">' +
     '<div class="row" style="margin-top:12px"><button class="btn" id="tgo">See results</button></div><div class="err" id="terr"></div></div>' +
     '<div class="card"><h2 style="margin-top:0">Start a new class</h2>' +
     '<p class="muted">Do this once for each class you teach, at the start of your first lesson. You will get a class code for students and a PIN for you.</p>' +
@@ -677,14 +690,14 @@ function renderTeacher() {
     if (!t) { c.querySelector('#nerr').textContent = 'Please type your name.'; return; }
     btn.disabled = true; btn.textContent = 'Making…';
     call('createClass', t, l).then(function (cls) {
-      store.set('teacher', { code: cls.code, pin: cls.pin });
+      tsession.set({ code: cls.code, pin: cls.pin, teacher: cls.teacher });
       app.innerHTML = '';
       var d = el('<div><h1>Your class is ready</h1><div class="card" style="text-align:center">' +
         '<div class="muted">' + esc(cls.teacher) + (cls.label ? ' · ' + esc(cls.label) : '') + '</div>' +
         '<p style="font-size:22px;margin:14px 0 0">Students: scan the quiz QR code, then type this class code.</p>' +
         '<div class="code">' + esc(cls.code) + '</div></div>' +
         '<div class="card"><b>Your teacher PIN: <span style="font-size:24px">' + esc(cls.pin) + '</span></b>' +
-        '<p class="muted">Write down the code and the PIN. You need both to see results. Do not show the PIN to students.</p></div>' +
+        '<p class="muted">Write down the code and the PIN. You need both to see results. Do not show the PIN to students. On a shared computer, use Sign out when you finish.</p></div>' +
         '<div class="row"><button class="btn" id="seeres">See results</button><button class="btn2" id="bh">All quizzes</button></div></div>');
       app.appendChild(d);
       d.querySelector('#bh').onclick = function () { renderHome(); };
@@ -720,7 +733,7 @@ function openDashboard(code, pin, startQuiz) {
   app.innerHTML = '<div class="loading">Loading results…</div>';
   Promise.all([call('results', code, pin), T.quizzes ? Promise.resolve(T.quizzes) : call('listQuizzes')]).then(function (r) {
     T.data = r[0]; T.code = code; T.pin = pin; T.quizzes = r[1];
-    store.set('teacher', { code: code, pin: pin, teacher: r[0].cls.teacher });
+    tsession.set({ code: code, pin: pin, teacher: r[0].cls.teacher });
     buildIndex();
     startQuiz ? renderQuizResults(startQuiz) : renderDashboard();
   }, function (e) { setWide(false); app.innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; });
@@ -739,7 +752,7 @@ function wireBar(c, redraw) {
   c.querySelector('#names').onchange = function () { T.showNames = this.checked; redraw(); };
   c.querySelector('#rf').onclick = function () { refreshData(redraw); };
   c.querySelector('#sq').onclick = function () { setWide(false); renderHome(); };
-  c.querySelector('#out').onclick = function () { store.del('teacher'); setWide(false); renderTeacher(); };
+  c.querySelector('#out').onclick = function () { tsession.del(); setWide(false); renderTeacher(); };
 }
 
 function firstTries(qid) {
