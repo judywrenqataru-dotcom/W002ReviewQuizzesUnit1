@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>W002 Starter Quizzes</title>
+<title>W002 Starter Quizzes · Foundation Program · Qatar University</title>
 <style>
   :root { --navy:#1F3A5F; --navy2:#2A4A73; --coral:#D9583F; --soft:#F4A28F; --pale:#C9D3E3; --panel:#EEF1F6; --ink:#1D2433; --slate:#6B7280; --line:#C9CED6;
           --good:#2E7D4F; --goodbg:#E3F2E8; --bad:#B3261E; --badbg:#FBE7E5; }
@@ -11,7 +11,7 @@
   html { background:var(--navy); }
   body { margin:0; font-family:Calibri, "Segoe UI", Carlito, Arial, sans-serif; color:#fff; background:var(--navy); font-size:18px; line-height:1.4; min-height:100vh; }
   header { padding:14px 18px 6px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; max-width:820px; margin:0 auto; }
-  header .brand { font-weight:700; font-size:17px; letter-spacing:1.5px; text-transform:uppercase; color:var(--pale); cursor:pointer; }
+  header .brand { font-weight:700; font-size:17px; letter-spacing:3px; text-transform:uppercase; color:#E8ECF3; cursor:pointer; }
   header .who { margin-left:auto; font-size:15px; color:var(--pale); }
   header .who b { color:#fff; }
   header .who a { color:var(--soft); }
@@ -156,15 +156,14 @@
 <body>
 <script>window.QUIZ_API_URL = "https://script.google.com/macros/s/AKfycbwsl6SGiMA7VLvbtgX9JDSl9VIwThMM23Ti01vfGKEn4hlKy9zR4uDQVCKXJw2KBqeV/exec";</script>
 <header>
-  <span class="brand" id="brand">W002 · Starter quizzes</span>
+  <span class="brand" id="brand">W002 · Foundation Program · Qatar University</span>
   <span class="who" id="who"></span>
 </header>
-<div class="testbar" id="testbar" hidden>Test version: Draft questions are shown.</div>
 <main id="app"><div class="loading">Loading…</div></main>
 
 <script>
 /* ================= Setup ================= */
-var SERVER = { test: true };
+var SERVER = {};
 var PARAMS = SERVER.params || Object.fromEntries(new URLSearchParams(location.search));
 var BASE = SERVER.baseUrl || location.pathname;
 var API_URL = window.QUIZ_API_URL || '';   // set this if the page is hosted outside Apps Script
@@ -227,7 +226,6 @@ function setWho() {
   if (c) c.onclick = function (e) { e.preventDefault(); renderJoin(null, true); };
 }
 document.getElementById('brand').onclick = function () { renderHome(); };
-if (SERVER.test || PARAMS.test) document.getElementById('testbar').hidden = false;
 
 /* ================= Join a class ================= */
 function renderJoin(nextQuiz, changing) {
