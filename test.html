@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W002 Starter Quizzes</title>
+<style>
+  :root { --navy:#1F3A5F; --coral:#D9583F; --panel:#EEF1F6; --ink:#1D2433; --slate:#6B7280; --line:#C9CED6;
+          --good:#2E7D4F; --goodbg:#E3F2E8; --bad:#B3261E; --badbg:#FBE7E5; --softcoral:#F6D5CD; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Calibri, "Segoe UI", Carlito, Arial, sans-serif; color:var(--ink); background:#F7F8FA; font-size:18px; line-height:1.4; }
+  header { background:var(--navy); color:#fff; padding:12px 18px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  header .brand { font-weight:700; font-size:20px; cursor:pointer; }
+  header .who { margin-left:auto; font-size:15px; opacity:.9; }
+  header .who a { color:#fff; }
+  .testbar { background:var(--softcoral); color:var(--ink); text-align:center; font-size:14px; padding:4px; }
+  main { max-width:760px; margin:0 auto; padding:18px 16px 60px; }
+  h1 { font-size:28px; margin:8px 0 14px; color:var(--navy); }
+  h2 { font-size:22px; margin:22px 0 10px; color:var(--navy); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; margin:12px 0; }
+  .muted { color:var(--slate); font-size:15px; }
+  label { display:block; font-weight:700; margin:12px 0 4px; }
+  input[type=text], input[type=password], select { font:inherit; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; width:100%; background:#fff; }
+  input:focus, select:focus { outline:none; border-color:var(--navy); }
+  button { font:inherit; cursor:pointer; border-radius:10px; border:none; padding:12px 20px; }
+  .btn { background:var(--coral); color:#fff; font-weight:700; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn2 { background:#fff; color:var(--navy); border:1.5px solid var(--navy); font-weight:700; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .spacer { flex:1; }
+  .err { color:var(--bad); font-weight:700; margin-top:10px; }
+  .unittabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .unittabs button { background:#fff; border:1.5px solid var(--line); padding:8px 14px; font-weight:700; color:var(--navy); }
+  .unittabs button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .quizlink { display:flex; align-items:center; gap:14px; padding:12px 14px; background:#fff; border:1px solid var(--line); border-radius:10px; margin:8px 0; cursor:pointer; }
+  .quizlink:hover { border-color:var(--navy); }
+  .dot { flex:none; width:42px; height:42px; border-radius:50%; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .quizlink .t { font-weight:700; }
+  .progress { height:8px; background:var(--panel); border-radius:8px; overflow:hidden; margin:6px 0 16px; }
+  .progress div { height:100%; background:var(--coral); }
+  .qnum { color:var(--coral); font-weight:700; font-size:17px; }
+  .prompt { font-size:21px; font-weight:700; margin:6px 0 12px; }
+  .context { background:var(--panel); border-radius:8px; padding:12px 14px; margin:0 0 14px; white-space:pre-line; }
+  .opt { display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--line); margin:8px 0; padding:12px 14px; color:var(--ink); }
+  .opt.on { border-color:var(--navy); background:#E4EAF3; box-shadow:inset 4px 0 0 var(--navy); }
+  .hint { color:var(--slate); font-size:15px; margin:-4px 0 8px; }
+  .gaptext { font-size:19px; line-height:2.4; }
+  .gaptext input[type=text] { width:7.5em; display:inline-block; padding:4px 8px; margin:0 3px; border-width:2px; }
+  .bank { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .chip { background:var(--panel); border:1.5px solid var(--line); padding:8px 14px; color:var(--ink); }
+  .chip.used { opacity:.4; }
+  .sortitem { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:10px 0; background:#fff; }
+  .sortitem .boxes { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .sortitem .boxes button { background:#fff; border:1.5px solid var(--line); padding:6px 12px; font-size:16px; color:var(--ink); }
+  .sortitem .boxes button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .seq { min-height:50px; border:2px dashed var(--line); border-radius:10px; padding:6px; margin-bottom:12px; }
+  .seq .opt { margin:6px 0; }
+  .seq .n { display:inline-block; width:26px; height:26px; border-radius:50%; background:var(--coral); color:#fff; text-align:center; font-weight:700; font-size:15px; line-height:26px; margin-right:8px; }
+  .matchrow { display:grid; grid-template-columns: 1fr 1fr; gap:10px; align-items:center; margin:10px 0; }
+  .words { font-size:21px; line-height:2.2; }
+  .word { display:inline; background:none; border:none; padding:2px 3px; margin:0; border-radius:6px; color:var(--ink); border-bottom:2px dotted var(--line); }
+  .word.on { background:var(--coral); color:#fff; }
+  .nav { display:flex; gap:10px; margin-top:22px; }
+  .score { text-align:center; padding:24px; background:var(--navy); color:#fff; border-radius:14px; }
+  .score .big { font-size:56px; font-weight:700; line-height:1.1; }
+  .saved { font-size:15px; margin-top:8px; opacity:.9; }
+  .rev { border-left:6px solid var(--line); }
+  .rev.ok { border-left-color:var(--good); }
+  .rev.no { border-left-color:var(--bad); }
+  .tag { display:inline-block; font-weight:700; font-size:15px; padding:2px 10px; border-radius:20px; }
+  .tag.ok { background:var(--goodbg); color:var(--good); }
+  .tag.no { background:var(--badbg); color:var(--bad); }
+  .ans { margin:8px 0; font-size:16px; }
+  .ans > b:first-child { margin-right:6px; }
+  .ans ol, .ans ul { margin:4px 0; padding-left:22px; }
+  .good { color:var(--good); font-weight:700; }
+  .bad { color:var(--bad); }
+  .expl { background:var(--panel); border-radius:8px; padding:10px 12px; margin-top:8px; font-size:16px; }
+  .code { font-size:64px; font-weight:700; letter-spacing:10px; color:var(--navy); text-align:center; margin:6px 0; }
+  table { border-collapse:collapse; width:100%; font-size:15px; background:#fff; }
+  th, td { border:1px solid var(--line); padding:6px 8px; text-align:center; }
+  th { background:var(--panel); }
+  td:first-child, th:first-child { text-align:left; }
+  .tablewrap { overflow-x:auto; }
+  th.click { cursor:pointer; text-decoration:underline; }
+  .bar { height:14px; background:var(--panel); border-radius:6px; overflow:hidden; min-width:80px; }
+  .bar div { height:100%; background:var(--good); }
+  footer { text-align:center; margin-top:30px; }
+  footer a { color:var(--slate); font-size:15px; }
+  .loading { text-align:center; color:var(--slate); padding:40px; }
+</style>
+</head>
+<body>
+<script>window.QUIZ_API_URL = "https://script.google.com/macros/s/AKfycbwsl6SGiMA7VLvbtgX9JDSl9VIwThMM23Ti01vfGKEn4hlKy9zR4uDQVCKXJw2KBqeV/exec";</script>
+<header>
+  <span class="brand" id="brand">W002 Starter Quizzes</span>
+  <span class="who" id="who"></span>
+</header>
+<div class="testbar" id="testbar" hidden>Test version: Draft questions are shown.</div>
+<main id="app"><div class="loading">Loading…</div></main>
+
+<script>
+/* ================= Setup ================= */
+var SERVER = { test: true };
+var PARAMS = SERVER.params || Object.fromEntries(new URLSearchParams(location.search));
+var BASE = SERVER.baseUrl || location.pathname;
+var API_URL = window.QUIZ_API_URL || '';   // set this if the page is hosted outside Apps Script
+
+function call(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function (resolve, reject) {
+    if (window.__MOCK) { try { resolve(window.__MOCK[fn].apply(null, args)); } catch (e) { reject(e); } return; }
+    if (window.google && google.script && google.script.run) {
+      var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      r['api_' + fn].apply(r, args); return;
+    }
+    fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ api: fn, args: args }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { d.error ? reject(new Error(d.error)) : resolve(d.ok); }, reject);
+  });
+}
+
+var store = {
+  mem: {},
+  get: function (k) { try { var v = localStorage.getItem('w002_' + k); return v ? JSON.parse(v) : null; } catch (e) { return this.mem[k] || null; } },
+  set: function (k, v) { try { localStorage.setItem('w002_' + k, JSON.stringify(v)); } catch (e) { this.mem[k] = v; } },
+  del: function (k) { try { localStorage.removeItem('w002_' + k); } catch (e) { delete this.mem[k]; } }
+};
+function profile() { return store.get('profile'); }
+function deviceId() {
+  var d = store.get('device');
+  if (!d) { d = Math.random().toString(36).slice(2, 10); store.set('device', d); }
+  return d;
+}
+
+var app = document.getElementById('app');
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function el(html) { var d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; }
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function shuffleNotSame(a) { if (a.length < 2) return a.slice(); var s; var tries = 0; do { s = shuffle(a); tries++; } while (tries < 20 && s.every(function (x, i) { return x === a[i]; })); return s; }
+function lines(s) { return String(s || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
+function norm(s) { return String(s || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().replace(/[.,!?;:]+$/, '').trim(); }
+function splitPair(line) { var i = line.lastIndexOf(' = '); if (i < 0) i = line.lastIndexOf('='); if (i < 0) return [line, '']; return [line.slice(0, i).trim(), line.slice(i + (line[i] === ' ' ? 3 : 1)).trim()]; }
+function sameSet(a, b) { a = a.slice().sort(); b = b.slice().sort(); return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); }
+
+function setWho() {
+  var p = profile(), w = document.getElementById('who');
+  w.innerHTML = p ? 'You are: <b>' + esc(p.name) + '</b> · Class ' + esc(p.code) + ' · <a href="#" id="chg">Change</a>' : '';
+  var c = document.getElementById('chg');
+  if (c) c.onclick = function (e) { e.preventDefault(); renderJoin(null, true); };
+}
+document.getElementById('brand').onclick = function () { renderHome(); };
+if (SERVER.test || PARAMS.test) document.getElementById('testbar').hidden = false;
+
+/* ================= Join a class ================= */
+function renderJoin(nextQuiz, changing) {
+  setWho();
+  var p = profile() || {};
+  app.innerHTML = '';
+  var c = el('<div><h1>Join your class</h1><div class="card">' +
+    '<p>Your teacher will give you a class code. You only do this once on this phone or laptop.</p>' +
+    '<label for="jc">Class code</label><input type="text" id="jc" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="For example: KXPM" value="' + esc(p.code || '') + '">' +
+    '<label for="jn">Your full name in English</label><input type="text" id="jn" maxlength="60" autocomplete="name" placeholder="For example: Fatima Al-Kuwari" value="' + esc(p.name || '') + '">' +
+    '<p class="muted">Use the same name every time, so your teacher can see all your quizzes.</p>' +
+    '<div class="row"><button class="btn" id="jgo">Join</button>' + (changing ? '<button class="btn2" id="jcancel">Cancel</button>' : '') + '</div>' +
+    '<div class="err" id="jerr"></div></div></div>');
+  app.appendChild(c);
+  var go = c.querySelector('#jgo');
+  go.onclick = function () {
+    var code = c.querySelector('#jc').value.trim().toUpperCase(), name = c.querySelector('#jn').value.trim().replace(/\s+/g, ' ');
+    var err = c.querySelector('#jerr'); err.textContent = '';
+    if (!code) { err.textContent = 'Please type the class code.'; return; }
+    if (name.split(' ').length < 2) { err.textContent = 'Please type your first name and family name.'; return; }
+    go.disabled = true; go.textContent = 'Checking…';
+    call('joinClass', code).then(function (cls) {
+      go.disabled = false; go.textContent = 'Join';
+      if (!cls) { err.textContent = 'We cannot find that class code. Check it with your teacher.'; return; }
+      store.set('profile', { code: cls.code, teacher: cls.teacher, label: cls.label, name: name });
+      setWho();
+      nextQuiz ? renderQuiz(nextQuiz) : renderHome();
+    }, function (e) { go.disabled = false; go.textContent = 'Join'; err.textContent = 'Something went wrong: ' + e.message; });
+  };
+  var cancel = c.querySelector('#jcancel'); if (cancel) cancel.onclick = function () { renderHome(); };
+}
+
+/* ================= Home ================= */
+function renderHome() {
+  setWho();
+  app.innerHTML = '<div class="loading">Loading quizzes…</div>';
+  call('listQuizzes').then(function (list) {
+    var units = {};
+    list.forEach(function (q) { if (q.count) (units[q.unit] = units[q.unit] || []).push(q); });
+    var keys = Object.keys(units).sort(function (a, b) { return a - b; });
+    var current = store.get('unit') || keys[0];
+    if (keys.indexOf(current) < 0) current = keys[0];
+    app.innerHTML = '';
+    var c = el('<div><h1>Starter quizzes</h1>' + (profile() ? '' : '<div class="card">You have not joined a class yet. <a href="#" id="hj">Join your class</a></div>') +
+      '<div class="unittabs" id="tabs"></div><div id="qlist"></div>' +
+      '<footer><a href="#" id="tlink">For teachers</a></footer></div>');
+    app.appendChild(c);
+    var hj = c.querySelector('#hj'); if (hj) hj.onclick = function (e) { e.preventDefault(); renderJoin(); };
+    c.querySelector('#tlink').onclick = function (e) { e.preventDefault(); renderTeacher(); };
+    function show(u) {
+      current = u; store.set('unit', u);
+      c.querySelector('#tabs').innerHTML = keys.map(function (k) { return '<button data-u="' + k + '" class="' + (k === u ? 'on' : '') + '">Unit ' + esc(k) + '</button>'; }).join('');
+      c.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { show(b.dataset.u); }; });
+      var ql = c.querySelector('#qlist'); ql.innerHTML = '';
+      (units[u] || []).forEach(function (q) {
+        var item = el('<div class="quizlink"><div class="dot">' + esc(q.module || '•') + '</div><div><div class="t">' + esc(q.title) + '</div>' +
+          '<div class="muted">' + (q.module ? 'Module ' + esc(q.module) + ': ' : '') + esc(q.moduleTitle) + ' · ' + q.count + ' questions</div></div></div>');
+        item.onclick = function () { openQuiz(q.id); };
+        ql.appendChild(item);
+      });
+    }
+    if (keys.length) show(current); else c.querySelector('#qlist').innerHTML = '<p>No quizzes are ready yet.</p>';
+  }, function (e) { app.innerHTML = '<div class="card err">Could not load quizzes: ' + esc(e.message) + '</div>'; });
+}
+
+function openQuiz(id) { profile() ? renderQuiz(id) : renderJoin(id); }
+
+/* ================= Question types ================= */
+// Each type: build(q) -> model; view(model, container, onChange); answered(model); correct(model); response(model) -> text; review(model) -> html
+var TYPES = {};
+
+TYPES['mc'] = {
+  build: function (q) {
+    var opts = lines(q.body).map(function (t, i) { return { t: t, L: String.fromCharCode(65 + i) }; });
+    var key = String(q.answer).toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+    return { opts: opts, show: shuffle(opts), key: key, multi: key.length > 1, pick: [] };
+  },
+  view: function (m, box, changed) {
+    if (m.multi) box.appendChild(el('<div class="hint">Choose ' + m.key.length + ' answers.</div>'));
+    m.show.forEach(function (o) {
+      var b = el('<button class="opt">' + esc(o.t) + '</button>');
+      if (m.pick.indexOf(o.L) >= 0) b.classList.add('on');
+      b.onclick = function () {
+        if (m.multi) { var i = m.pick.indexOf(o.L); i >= 0 ? m.pick.splice(i, 1) : m.pick.push(o.L); }
+        else m.pick = [o.L];
+        box.querySelectorAll('.opt').forEach(function (x, j) { x.classList.toggle('on', m.pick.indexOf(m.show[j].L) >= 0); });
+        changed();
+      };
+      box.appendChild(b);
+    });
+  },
+  answered: function (m) { return m.pick.length > 0; },
+  correct: function (m) { return sameSet(m.pick, m.key); },
+  response: function (m) { return m.pick.slice().sort().join(', '); },
+  review: function (m) {
+    // Original order with letters, so explanations that mention A, B, C still make sense.
+    return '<div class="ans"><ul style="list-style:none;padding-left:0">' + m.opts.map(function (o) {
+      var right = m.key.indexOf(o.L) >= 0, mine = m.pick.indexOf(o.L) >= 0;
+      return '<li class="' + (right ? 'good' : (mine ? 'bad' : '')) + '">' + o.L + '. ' + esc(o.t) +
+        (right ? ' ✓' : '') + (mine ? ' ← your answer' : '') + '</li>';
+    }).join('') + '</ul></div>';
+  }
+};
+
+TYPES['gap'] = {
+  build: function (q) {
+    var parts = String(q.body).split('___');
+    var key = String(q.answer).split(';').map(function (a) { return a.split('/').map(function (x) { return x.trim(); }).filter(Boolean); });
+    var bank = q.bank ? shuffle(String(q.bank).split(';').map(function (x) { return x.trim(); }).filter(Boolean)) : [];
+    return { parts: parts, key: key, bank: bank, val: parts.slice(1).map(function () { return ''; }) };
+  },
+  view: function (m, box, changed) {
+    var html = '<div class="gaptext">';
+    m.parts.forEach(function (p, i) {
+      html += esc(p).replace(/\n/g, '<br>');
+      if (i < m.parts.length - 1) html += '<input type="text" data-i="' + i + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Gap ' + (i + 1) + '">';
+    });
+    box.appendChild(el(html + '</div>'));
+    var inputs = box.querySelectorAll('input');
+    var last = 0;
+    inputs.forEach(function (inp, i) {
+      inp.value = m.val[i];
+      inp.onfocus = function () { last = i; };
+      inp.oninput = function () { m.val[i] = inp.value; markChips(); changed(); };
+    });
+    var bankBox;
+    function markChips() {
+      if (!bankBox) return;
+      var used = m.val.map(norm);
+      bankBox.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('used', used.indexOf(norm(c.textContent)) >= 0); });
+    }
+    if (m.bank.length) {
+      box.appendChild(el('<div class="hint" style="margin-top:12px">Tap a word to put it in the gap, or type it.</div>'));
+      bankBox = el('<div class="bank"></div>');
+      m.bank.forEach(function (w) {
+        var c = el('<button class="chip">' + esc(w) + '</button>');
+        c.onclick = function () {
+          var i = m.val[last] ? m.val.findIndex(function (v) { return !v; }) : last;
+          if (i < 0) i = last;
+          m.val[i] = w; inputs[i].value = w;
+          var nxt = m.val.findIndex(function (v) { return !v; }); if (nxt >= 0) last = nxt;
+          markChips(); changed();
+        };
+        bankBox.appendChild(c);
+      });
+      box.appendChild(bankBox); markChips();
+    }
+  },
+  answered: function (m) { return m.val.some(function (v) { return v.trim(); }); },
+  correct: function (m) { return m.key.length === m.val.length && m.val.every(function (v, i) { return m.key[i].map(norm).indexOf(norm(v)) >= 0; }); },
+  response: function (m) { return m.val.join(' | '); },
+  review: function (m) {
+    var mine = '', right = '';
+    m.parts.forEach(function (p, i) {
+      mine += esc(p); right += esc(p);
+      if (i < m.parts.length - 1) {
+        var ok = m.key[i] && m.key[i].map(norm).indexOf(norm(m.val[i])) >= 0;
+        mine += '<b class="' + (ok ? 'good' : 'bad') + '">[' + esc(m.val[i] || '—') + ']</b>';
+        right += '<b class="good">[' + esc((m.key[i] || []).join(' / ')) + ']</b>';
+      }
+    });
+    return '<div class="ans"><b>Your answer:</b> ' + mine + '</div><div class="ans"><b>Correct:</b> ' + right + '</div>';
+  }
+};
+
+TYPES['sort'] = {
+  build: function (q) {
+    var items = lines(q.body).map(function (l) { var p = splitPair(l); return { t: p[0], box: p[1] }; });
+    var boxes = String(q.answer).split(';').map(function (x) { return x.trim(); }).filter(Boolean);
+    items.forEach(function (it) { if (boxes.indexOf(it.box) < 0) boxes.push(it.box); });
+    return { items: items, show: shuffle(items), boxes: boxes, pick: {} };
+  },
+  view: function (m, box, changed) {
+    box.appendChild(el('<div class="hint">Choose a box for each one.</div>'));
+    m.show.forEach(function (it) {
+      var row = el('<div class="sortitem"><div>' + esc(it.t) + '</div><div class="boxes"></div></div>');
+      m.boxes.forEach(function (b) {
+        var btn = el('<button>' + esc(b) + '</button>');
+        if (m.pick[it.t] === b) btn.classList.add('on');
+        btn.onclick = function () {
+          m.pick[it.t] = b;
+          row.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.textContent === b); });
+          changed();
+        };
+        row.querySelector('.boxes').appendChild(btn);
+      });
+      box.appendChild(row);
+    });
+  },
+  answered: function (m) { return Object.keys(m.pick).length > 0; },
+  correct: function (m) { return m.items.every(function (it) { return m.pick[it.t] === it.box; }); },
+  response: function (m) { return m.items.map(function (it, i) { return (i + 1) + '→' + (m.pick[it.t] || '—'); }).join('; '); },
+  review: function (m) {
+    return '<div class="ans"><ul>' + m.items.map(function (it) {
+      var ok = m.pick[it.t] === it.box;
+      return '<li>' + esc(it.t) + ' → <span class="good">' + esc(it.box) + '</span>' +
+        (ok ? ' ✓' : ' <span class="bad">(you chose: ' + esc(m.pick[it.t] || 'nothing') + ')</span>') + '</li>';
+    }).join('') + '</ul></div>';
+  }
+};
+
+TYPES['order'] = {
+  build: function (q) { var items = lines(q.body); return { items: items, pool: shuffleNotSame(items), seq: [] }; },
+  view: function (m, box, changed) {
+    box.appendChild(el('<div class="hint">Tap the sentences in order. Tap a numbered sentence to take it back.</div>'));
+    var seq = el('<div class="seq"></div>'), pool = el('<div></div>');
+    box.appendChild(seq); box.appendChild(pool);
+    function draw() {
+      seq.innerHTML = m.seq.length ? '' : '<div class="muted" style="padding:10px">Your order will appear here.</div>';
+      m.seq.forEach(function (t, i) {
+        var b = el('<button class="opt on"><span class="n">' + (i + 1) + '</span>' + esc(t) + '</button>');
+        b.onclick = function () { m.seq.splice(i, 1); draw(); changed(); };
+        seq.appendChild(b);
+      });
+      pool.innerHTML = '';
+      m.pool.filter(function (t) { return m.seq.indexOf(t) < 0; }).forEach(function (t) {
+        var b = el('<button class="opt">' + esc(t) + '</button>');
+        b.onclick = function () { m.seq.push(t); draw(); changed(); };
+        pool.appendChild(b);
+      });
+    }
+    draw();
+  },
+  answered: function (m) { return m.seq.length > 0; },
+  correct: function (m) { return m.seq.length === m.items.length && m.seq.every(function (t, i) { return t === m.items[i]; }); },
+  response: function (m) { return m.seq.map(function (t) { return m.items.indexOf(t) + 1; }).join(', '); },
+  review: function (m) {
+    return '<div class="ans"><b>Correct order:</b><ol>' + m.items.map(function (t, i) {
+      return '<li class="' + (m.seq[i] === t ? 'good' : '') + '">' + esc(t) + '</li>'; }).join('') + '</ol></div>' +
+      (TYPES.order.correct(m) ? '' : '<div class="ans"><b>Your order:</b><ol>' + m.seq.map(function (t, i) {
+        return '<li class="' + (m.items[i] === t ? 'good' : 'bad') + '">' + esc(t) + '</li>'; }).join('') + '</ol></div>');
+  }
+};
+
+TYPES['match'] = {
+  build: function (q) {
+    var pairs = lines(q.body).map(splitPair);
+    return { pairs: pairs, left: shuffle(pairs), rights: shuffle(pairs.map(function (p) { return p[1]; })), pick: {} };
+  },
+  view: function (m, box, changed) {
+    box.appendChild(el('<div class="hint">Choose the match for each one.</div>'));
+    m.left.forEach(function (p) {
+      var row = el('<div class="matchrow"><div>' + esc(p[0]) + '</div><select><option value="">Choose…</option>' +
+        m.rights.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '</select></div>');
+      var s = row.querySelector('select'); s.value = m.pick[p[0]] || '';
+      s.onchange = function () { m.pick[p[0]] = s.value; changed(); };
+      box.appendChild(row);
+    });
+  },
+  answered: function (m) { return Object.keys(m.pick).some(function (k) { return m.pick[k]; }); },
+  correct: function (m) { return m.pairs.every(function (p) { return m.pick[p[0]] === p[1]; }); },
+  response: function (m) { return m.pairs.map(function (p, i) { return (i + 1) + '→' + (m.pick[p[0]] || '—'); }).join('; '); },
+  review: function (m) {
+    return '<div class="ans"><ul>' + m.pairs.map(function (p) {
+      var ok = m.pick[p[0]] === p[1];
+      return '<li>' + esc(p[0]) + ' → <span class="good">' + esc(p[1]) + '</span>' + (ok ? ' ✓' : ' <span class="bad">(you chose: ' + esc(m.pick[p[0]] || 'nothing') + ')</span>') + '</li>';
+    }).join('') + '</ul></div>';
+  }
+};
+
+TYPES['tap sentence'] = {
+  build: function (q) {
+    return { s: lines(q.body), key: String(q.answer).split(/[^0-9]+/).filter(Boolean).map(Number), pick: [] };
+  },
+  view: function (m, box, changed) {
+    if (m.key.length > 1) box.appendChild(el('<div class="hint">Tap ' + m.key.length + ' sentences.</div>'));
+    m.s.forEach(function (t, i) {
+      var n = i + 1, b = el('<button class="opt">' + esc(t) + '</button>');
+      if (m.pick.indexOf(n) >= 0) b.classList.add('on');
+      b.onclick = function () {
+        var k = m.pick.indexOf(n);
+        if (m.key.length > 1) { k >= 0 ? m.pick.splice(k, 1) : m.pick.push(n); } else m.pick = k >= 0 ? [] : [n];
+        box.querySelectorAll('.opt').forEach(function (x, j) { x.classList.toggle('on', m.pick.indexOf(j + 1) >= 0); });
+        changed();
+      };
+      box.appendChild(b);
+    });
+  },
+  answered: function (m) { return m.pick.length > 0; },
+  correct: function (m) { return sameSet(m.pick, m.key); },
+  response: function (m) { return m.pick.slice().sort(function (a, b) { return a - b; }).join(', '); },
+  review: function (m) {
+    return '<div class="ans"><ol>' + m.s.map(function (t, i) {
+      var right = m.key.indexOf(i + 1) >= 0, mine = m.pick.indexOf(i + 1) >= 0;
+      return '<li class="' + (right ? 'good' : (mine ? 'bad' : '')) + '">' + esc(t) + (right ? ' ✓' : '') + (mine ? ' ← you tapped this' : '') + '</li>';
+    }).join('') + '</ol></div>';
+  }
+};
+
+TYPES['tap word'] = {
+  build: function (q) {
+    var toks = [], re = /\{([^}]*)\}|(\s+)|([^\s{]+)/g, mt;
+    while ((mt = re.exec(String(q.body)))) {
+      if (mt[1] != null) toks.push({ t: mt[1], target: true, word: true });
+      else if (mt[2]) toks.push({ t: ' ', space: true });
+      else toks.push({ t: mt[3], word: /[A-Za-z0-9]/.test(mt[3]) });
+    }
+    return { toks: toks, pick: [] };
+  },
+  view: function (m, box, changed) {
+    var nT = m.toks.filter(function (x) { return x.target; }).length;
+    if (nT > 1) box.appendChild(el('<div class="hint">Tap ' + nT + ' words.</div>'));
+    var w = el('<div class="words"></div>');
+    m.toks.forEach(function (tk, i) {
+      if (!tk.word) { w.appendChild(document.createTextNode(tk.t)); return; }
+      var b = el('<button class="word">' + esc(tk.t) + '</button>');
+      if (m.pick.indexOf(i) >= 0) b.classList.add('on');
+      b.onclick = function () {
+        var k = m.pick.indexOf(i);
+        var nTargets = m.toks.filter(function (x) { return x.target; }).length;
+        if (k >= 0) m.pick.splice(k, 1); else { if (nTargets === 1) m.pick = []; m.pick.push(i); }
+        w.querySelectorAll('.word').forEach(function (x) { x.classList.toggle('on', m.pick.indexOf(Number(x.dataset.i)) >= 0); });
+        changed();
+      };
+      b.dataset.i = i;
+      w.appendChild(b);
+    });
+    box.appendChild(w);
+  },
+  answered: function (m) { return m.pick.length > 0; },
+  correct: function (m) {
+    var targets = []; m.toks.forEach(function (t, i) { if (t.target) targets.push(i); });
+    return sameSet(m.pick, targets);
+  },
+  response: function (m) { return m.pick.map(function (i) { return m.toks[i].t; }).join(', '); },
+  review: function (m) {
+    return '<div class="ans"><b>The mistake:</b> ' + m.toks.map(function (t, i) {
+      if (t.target) return '<b class="good">' + esc(t.t) + '</b>';
+      if (m.pick.indexOf(i) >= 0) return '<span class="bad" style="text-decoration:line-through">' + esc(t.t) + '</span>';
+      return esc(t.t);
+    }).join('') + '</div>' + (TYPES['tap word'].correct(m) ? '' : '<div class="ans"><b>You tapped:</b> ' + esc(TYPES['tap word'].response(m) || 'nothing') + '</div>');
+  }
+};
+
+/* ================= Quiz ================= */
+function renderQuiz(id) {
+  setWho();
+  app.innerHTML = '<div class="loading">Loading quiz…</div>';
+  call('getQuiz', id).then(function (quiz) {
+    if (!quiz || !quiz.questions || !quiz.questions.length) {
+      app.innerHTML = '<div class="card">This quiz is not ready yet. <a href="#" id="bk">See all quizzes</a></div>';
+      app.querySelector('#bk').onclick = function (e) { e.preventDefault(); renderHome(); };
+      return;
+    }
+    var items = quiz.questions.filter(function (q) { return TYPES[q.type]; }).map(function (q) {
+      return { q: q, T: TYPES[q.type], m: TYPES[q.type].build(q) };
+    });
+    var started = Date.now(), cur = 0;
+    function show() {
+      var it = items[cur];
+      app.innerHTML = '';
+      var c = el('<div><div class="muted">' + esc(quiz.title) + ' · Module ' + esc(quiz.module) + '</div>' +
+        '<div class="progress"><div style="width:' + Math.round(100 * (cur + 1) / items.length) + '%"></div></div>' +
+        '<div class="qnum">Question ' + (cur + 1) + ' of ' + items.length + '</div>' +
+        '<div class="prompt">' + esc(it.q.prompt) + '</div>' +
+        (it.q.context ? '<div class="context">' + esc(it.q.context) + '</div>' : '') +
+        '<div id="qbox"></div>' +
+        '<div class="nav">' + (cur > 0 ? '<button class="btn2" id="back">Back</button>' : '') + '<span class="spacer"></span>' +
+        '<button class="btn" id="next">' + (cur === items.length - 1 ? 'Finish' : 'Next') + '</button></div><div id="warn"></div></div>');
+      app.appendChild(c);
+      var next = c.querySelector('#next');
+      function changed() { next.disabled = !it.T.answered(it.m); c.querySelector('#warn').innerHTML = ''; }
+      it.T.view(it.m, c.querySelector('#qbox'), changed);
+      changed();
+      var back = c.querySelector('#back'); if (back) back.onclick = function () { cur--; show(); };
+      next.onclick = function () {
+        if (cur < items.length - 1) { cur++; show(); window.scrollTo(0, 0); return; }
+        var missing = items.filter(function (x) { return !x.T.answered(x.m); }).length;
+        if (missing && !next.dataset.sure) {
+          next.dataset.sure = '1'; next.textContent = 'Finish anyway';
+          c.querySelector('#warn').innerHTML = '<div class="err">You have not answered ' + missing + ' question' + (missing > 1 ? 's' : '') + '. Use Back to check.</div>';
+          return;
+        }
+        finish();
+      };
+    }
+    function finish() {
+      var res = items.map(function (x) { return { n: x.q.n, type: x.q.type, correct: x.T.correct(x.m), response: x.T.response(x.m) }; });
+      var score = res.filter(function (r) { return r.correct; }).length;
+      var p = profile() || {};
+      app.innerHTML = '';
+      var c = el('<div><div class="score"><div>' + esc(quiz.title) + '</div><div class="big">' + score + ' / ' + items.length + '</div>' +
+        '<div class="saved" id="saved">Saving your result…</div></div>' +
+        '<h2>Check your answers</h2><div id="review"></div>' +
+        '<div class="nav"><button class="btn2" id="again">Try again</button><span class="spacer"></span><button class="btn" id="home">All quizzes</button></div></div>');
+      app.appendChild(c);
+      var rv = c.querySelector('#review');
+      items.forEach(function (x, i) {
+        var ok = res[i].correct;
+        rv.appendChild(el('<div class="card rev ' + (ok ? 'ok' : 'no') + '"><div class="row"><span class="qnum">Question ' + (i + 1) + '</span><span class="spacer"></span>' +
+          '<span class="tag ' + (ok ? 'ok' : 'no') + '">' + (ok ? 'Correct' : 'Not quite') + '</span></div>' +
+          '<div style="font-weight:700;margin:6px 0">' + esc(x.q.prompt) + '</div>' +
+          (x.q.context ? '<div class="context">' + esc(x.q.context) + '</div>' : '') +
+          x.T.review(x.m) + (x.q.explanation ? '<div class="expl">' + esc(x.q.explanation) + '</div>' : '') + '</div>'));
+      });
+      c.querySelector('#again').onclick = function () { renderQuiz(id); };
+      c.querySelector('#home').onclick = function () { renderHome(); };
+      var payload = { code: p.code, name: p.name, device: deviceId(), quizId: quiz.id, quizTitle: quiz.title,
+        score: score, total: items.length, seconds: Math.round((Date.now() - started) / 1000), answers: res };
+      function save() {
+        var s = c.querySelector('#saved'); s.textContent = 'Saving your result…';
+        call('submit', payload).then(function () { s.textContent = '✓ Saved. Your teacher can see this result.'; },
+          function (e) { s.innerHTML = 'Not saved: ' + esc(e.message) + ' <button class="btn2" id="retry" style="padding:4px 10px">Try again</button>';
+            s.querySelector('#retry').onclick = save; });
+      }
+      save();
+      window.scrollTo(0, 0);
+    }
+    show();
+  }, function (e) { app.innerHTML = '<div class="card err">Could not load the quiz: ' + esc(e.message) + '</div>'; });
+}
+
+/* ================= Teachers ================= */
+function renderTeacher() {
+  setWho();
+  var saved = store.get('teacher') || {};
+  app.innerHTML = '';
+  var c = el('<div><h1>For teachers</h1>' +
+    '<div class="card"><h2 style="margin-top:0">See your class results</h2>' +
+    '<label for="tc">Class code</label><input type="text" id="tc" autocapitalize="characters" value="' + esc(saved.code || '') + '">' +
+    '<label for="tp">Teacher PIN</label><input type="password" id="tp" inputmode="numeric" value="' + esc(saved.pin || '') + '">' +
+    '<div class="row" style="margin-top:12px"><button class="btn" id="tgo">See results</button></div><div class="err" id="terr"></div></div>' +
+    '<div class="card"><h2 style="margin-top:0">Start a new class</h2>' +
+    '<p class="muted">Do this once for each class you teach, at the start of your first lesson. You will get a class code for students and a PIN for you.</p>' +
+    '<label for="nt">Your name</label><input type="text" id="nt" placeholder="For example: Ms Sara">' +
+    '<label for="nl">Class label (anything that helps you)</label><input type="text" id="nl" placeholder="For example: Section 12, Sun/Tue 8:00">' +
+    '<div class="row" style="margin-top:12px"><button class="btn" id="ngo">Make my class code</button></div><div class="err" id="nerr"></div></div>' +
+    '<footer><a href="#" id="hb">Back to the quizzes</a></footer></div>');
+  app.appendChild(c);
+  c.querySelector('#hb').onclick = function (e) { e.preventDefault(); renderHome(); };
+  c.querySelector('#tgo').onclick = function () {
+    var code = c.querySelector('#tc').value.trim().toUpperCase(), pin = c.querySelector('#tp').value.trim();
+    c.querySelector('#terr').textContent = '';
+    this.disabled = true; var btn = this;
+    call('results', code, pin).then(function (d) { store.set('teacher', { code: code, pin: pin }); renderResults(d, code, pin); },
+      function (e) { btn.disabled = false; c.querySelector('#terr').textContent = e.message; });
+  };
+  c.querySelector('#ngo').onclick = function () {
+    var t = c.querySelector('#nt').value.trim(), l = c.querySelector('#nl').value.trim(), btn = this;
+    if (!t) { c.querySelector('#nerr').textContent = 'Please type your name.'; return; }
+    btn.disabled = true; btn.textContent = 'Making…';
+    call('createClass', t, l).then(function (cls) {
+      store.set('teacher', { code: cls.code, pin: cls.pin });
+      app.innerHTML = '';
+      var d = el('<div><h1>Your class is ready</h1><div class="card" style="text-align:center">' +
+        '<div class="muted">' + esc(cls.teacher) + (cls.label ? ' · ' + esc(cls.label) : '') + '</div>' +
+        '<p style="font-size:22px;margin:14px 0 0">Students: scan the quiz QR code, then type this class code.</p>' +
+        '<div class="code">' + esc(cls.code) + '</div></div>' +
+        '<div class="card"><b>Your teacher PIN: <span style="font-size:24px">' + esc(cls.pin) + '</span></b>' +
+        '<p class="muted">Write down the code and the PIN. You need both to see results. Do not show the PIN to students.</p></div>' +
+        '<div class="row"><button class="btn" id="seeres">See results</button><button class="btn2" id="bh">All quizzes</button></div></div>');
+      app.appendChild(d);
+      d.querySelector('#bh').onclick = function () { renderHome(); };
+      d.querySelector('#seeres').onclick = function () { renderTeacher(); };
+    }, function (e) { btn.disabled = false; btn.textContent = 'Make my class code'; c.querySelector('#nerr').textContent = e.message; });
+  };
+}
+
+function renderResults(d, code, pin) {
+  // attempts: [Time, Code, Teacher, Name, Device, QuizID, Title, Score, OutOf, Percent, Seconds, Attempt]
+  var keyOf = function (n) { return String(n).toLowerCase().replace(/\s+/g, ' ').trim(); };
+  var students = {}, quizzes = {};
+  d.attempts.forEach(function (a) {
+    var k = keyOf(a[3]), qid = a[5];
+    quizzes[qid] = a[6] || qid;
+    var s = students[k] = students[k] || { name: a[3], q: {} };
+    var cell = s.q[qid] = s.q[qid] || { first: null, best: 0, n: 0, out: a[8] };
+    cell.n++;
+    if (cell.first === null) cell.first = Number(a[7]);   // rows are in time order
+    cell.best = Math.max(cell.best, Number(a[7]));
+  });
+  var qids = Object.keys(quizzes).sort();
+  var names = Object.keys(students).sort();
+  app.innerHTML = '';
+  var c = el('<div><h1>Class ' + esc(d.cls.code) + '</h1><div class="muted">' + esc(d.cls.teacher) + (d.cls.label ? ' · ' + esc(d.cls.label) : '') +
+    ' · ' + names.length + ' students · ' + d.attempts.length + ' quiz attempts</div>' +
+    '<div class="row" style="margin:12px 0"><button class="btn2" id="rf">Refresh</button><button class="btn2" id="tb">Back</button></div>' +
+    '<h2>Scores (first try)</h2><p class="muted">Each number is the score on the first try. ↻ shows how many tries, and the best score. Tap a quiz name to see which questions were difficult.</p>' +
+    '<div class="tablewrap" id="tw"></div><div id="detail"></div></div>');
+  app.appendChild(c);
+  c.querySelector('#rf').onclick = function () { call('results', code, pin).then(function (x) { renderResults(x, code, pin); }); };
+  c.querySelector('#tb').onclick = function () { renderTeacher(); };
+  if (!names.length) { c.querySelector('#tw').innerHTML = '<div class="card">No results yet. Students need to join with code <b>' + esc(d.cls.code) + '</b> and finish a quiz.</div>'; return; }
+  var html = '<table><tr><th>Student</th>' + qids.map(function (q) { return '<th class="click" data-q="' + esc(q) + '" title="' + esc(quizzes[q]) + '">' + esc(q) + '</th>'; }).join('') + '</tr>';
+  names.forEach(function (k) {
+    var s = students[k];
+    html += '<tr><td>' + esc(s.name) + '</td>' + qids.map(function (q) {
+      var x = s.q[q]; if (!x) return '<td class="muted">–</td>';
+      return '<td>' + x.first + '/' + x.out + (x.n > 1 ? '<div class="muted">↻' + x.n + ' best ' + x.best + '</div>' : '') + '</td>';
+    }).join('') + '</tr>';
+  });
+  c.querySelector('#tw').innerHTML = html + '</table>';
+  c.querySelectorAll('th.click').forEach(function (th) { th.onclick = function () { showQuizDetail(th.dataset.q, quizzes[th.dataset.q], d, c.querySelector('#detail')); }; });
+}
+
+function showQuizDetail(qid, title, d, box) {
+  // answers: [Time, Code, Name, QuizID, Q#, Type, Correct, Response, Attempt]; first tries only
+  var rows = d.answers.filter(function (a) { return a[3] === qid && Number(a[8]) === 1; });
+  var byQ = {};
+  rows.forEach(function (a) { var q = byQ[a[4]] = byQ[a[4]] || { yes: 0, all: 0, wrong: [] }; q.all++; if (a[6] === 'Yes') q.yes++; else q.wrong.push(a[2] + ': ' + a[7]); });
+  box.innerHTML = '<div class="loading">Loading…</div>';
+  call('getQuiz', qid).then(function (quiz) {
+    var prompts = {}; ((quiz && quiz.questions) || []).forEach(function (q) { prompts[q.n] = q.prompt; });
+    var nums = Object.keys(byQ).sort(function (a, b) { return a - b; });
+    box.innerHTML = '<h2>' + esc(title) + ' (' + esc(qid) + '): first tries</h2>' +
+      '<div class="tablewrap"><table><tr><th>Question</th><th>Correct</th><th style="width:30%"></th></tr>' +
+      nums.map(function (n) {
+        var q = byQ[n], pc = Math.round(100 * q.yes / q.all);
+        return '<tr><td><b>Q' + n + '</b> ' + esc(prompts[n] || '') +
+          (q.wrong.length ? '<details><summary class="muted">Wrong answers (' + q.wrong.length + ')</summary><div class="muted" style="text-align:left">' + q.wrong.map(esc).join('<br>') + '</div></details>' : '') +
+          '</td><td>' + q.yes + '/' + q.all + '</td><td><div class="bar"><div style="width:' + pc + '%"></div></div></td></tr>';
+      }).join('') + '</table></div>';
+    box.scrollIntoView({ behavior: 'smooth' });
+  });
+}
+
+/* ================= Start ================= */
+(function start() {
+  var q = (PARAMS.q || '').trim().toLowerCase();
+  if (PARAMS.page === 'teacher') renderTeacher();
+  else if (PARAMS.page === 'join') renderJoin();
+  else if (q) openQuiz(q);
+  else renderHome();
+})();
+</script>
+</body>
+</html>
