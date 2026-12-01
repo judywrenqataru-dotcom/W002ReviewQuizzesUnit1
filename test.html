@@ -5,65 +5,79 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>W002 Starter Quizzes</title>
 <style>
-  :root { --navy:#1F3A5F; --coral:#D9583F; --panel:#EEF1F6; --ink:#1D2433; --slate:#6B7280; --line:#C9CED6;
-          --good:#2E7D4F; --goodbg:#E3F2E8; --bad:#B3261E; --badbg:#FBE7E5; --softcoral:#F6D5CD; }
+  :root { --navy:#1F3A5F; --navy2:#2A4A73; --coral:#D9583F; --soft:#F4A28F; --pale:#C9D3E3; --panel:#EEF1F6; --ink:#1D2433; --slate:#6B7280; --line:#C9CED6;
+          --good:#2E7D4F; --goodbg:#E3F2E8; --bad:#B3261E; --badbg:#FBE7E5; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:Calibri, "Segoe UI", Carlito, Arial, sans-serif; color:var(--ink); background:#F7F8FA; font-size:18px; line-height:1.4; }
-  header { background:var(--navy); color:#fff; padding:12px 18px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-  header .brand { font-weight:700; font-size:20px; cursor:pointer; }
-  header .who { margin-left:auto; font-size:15px; opacity:.9; }
-  header .who a { color:#fff; }
-  .testbar { background:var(--softcoral); color:var(--ink); text-align:center; font-size:14px; padding:4px; }
-  main { max-width:760px; margin:0 auto; padding:18px 16px 60px; }
-  h1 { font-size:28px; margin:8px 0 14px; color:var(--navy); }
-  h2 { font-size:22px; margin:22px 0 10px; color:var(--navy); }
-  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; margin:12px 0; }
+  html { background:var(--navy); }
+  body { margin:0; font-family:Calibri, "Segoe UI", Carlito, Arial, sans-serif; color:#fff; background:var(--navy); font-size:18px; line-height:1.4; min-height:100vh; }
+  header { padding:14px 18px 6px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; max-width:820px; margin:0 auto; }
+  header .brand { font-weight:700; font-size:17px; letter-spacing:1.5px; text-transform:uppercase; color:var(--pale); cursor:pointer; }
+  header .who { margin-left:auto; font-size:15px; color:var(--pale); }
+  header .who b { color:#fff; }
+  header .who a { color:var(--soft); }
+  .testbar { background:var(--soft); color:var(--ink); text-align:center; font-size:14px; padding:4px; }
+  main { max-width:820px; margin:0 auto; padding:8px 16px 60px; }
+  h1 { font-size:44px; line-height:1.1; margin:10px 0 6px; color:#fff; font-weight:700; }
+  h2 { font-size:24px; margin:26px 0 10px; color:#fff; }
+  .sub { font-size:22px; margin:0 0 18px; }
+  .sub .qn { color:var(--soft); font-weight:700; }
+  .sub .md { color:var(--pale); }
+  /* white card with the dashed soft-coral inner border, as on the Starter slide */
+  .card { position:relative; background:#fff; color:var(--ink); border-radius:14px; padding:24px 22px; margin:14px 0; }
+  .card::before { content:""; position:absolute; inset:8px; border:2px dashed var(--soft); border-radius:9px; pointer-events:none; }
+  .card h2 { color:var(--navy); margin-top:0; }
+  .plain { background:#fff; color:var(--ink); border-radius:12px; padding:16px 18px; margin:12px 0; }
   .muted { color:var(--slate); font-size:15px; }
+  .onnavy { color:var(--pale); font-size:15px; }
   label { display:block; font-weight:700; margin:12px 0 4px; }
-  input[type=text], input[type=password], select { font:inherit; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; width:100%; background:#fff; }
+  input[type=text], input[type=password], select { font:inherit; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; width:100%; background:#fff; color:var(--ink); }
   input:focus, select:focus { outline:none; border-color:var(--navy); }
-  button { font:inherit; cursor:pointer; border-radius:10px; border:none; padding:12px 20px; }
+  button { font:inherit; cursor:pointer; border-radius:10px; border:none; padding:12px 22px; }
   .btn { background:var(--coral); color:#fff; font-weight:700; }
   .btn:disabled { opacity:.45; cursor:default; }
-  .btn2 { background:#fff; color:var(--navy); border:1.5px solid var(--navy); font-weight:700; }
+  .btn2 { background:transparent; color:#fff; border:1.5px solid #fff; font-weight:700; }
+  .card .btn2, .plain .btn2 { color:var(--navy); border-color:var(--navy); }
   .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
   .spacer { flex:1; }
   .err { color:var(--bad); font-weight:700; margin-top:10px; }
-  .unittabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
-  .unittabs button { background:#fff; border:1.5px solid var(--line); padding:8px 14px; font-weight:700; color:var(--navy); }
-  .unittabs button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
-  .quizlink { display:flex; align-items:center; gap:14px; padding:12px 14px; background:#fff; border:1px solid var(--line); border-radius:10px; margin:8px 0; cursor:pointer; }
-  .quizlink:hover { border-color:var(--navy); }
-  .dot { flex:none; width:42px; height:42px; border-radius:50%; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .navyerr { color:var(--soft); font-weight:700; margin-top:10px; }
+  .unittabs { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 10px; }
+  .unittabs button { background:transparent; border:1.5px solid var(--pale); padding:8px 16px; font-weight:700; color:#fff; }
+  .unittabs button.on { background:#fff; color:var(--navy); border-color:#fff; }
+  .week { color:var(--soft); font-weight:700; font-size:15px; letter-spacing:1.5px; text-transform:uppercase; margin:18px 0 4px; }
+  .quizlink { display:flex; align-items:center; gap:14px; padding:12px 14px; background:#fff; color:var(--ink); border-radius:12px; margin:8px 0; cursor:pointer; border:2px solid transparent; }
+  .quizlink:hover { border-color:var(--soft); }
+  .dot { flex:none; width:44px; height:44px; border-radius:50%; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; }
   .quizlink .t { font-weight:700; }
-  .progress { height:8px; background:var(--panel); border-radius:8px; overflow:hidden; margin:6px 0 16px; }
-  .progress div { height:100%; background:var(--coral); }
+  .progress { height:8px; background:rgba(255,255,255,.18); border-radius:8px; overflow:hidden; margin:0 0 6px; }
+  .progress div { height:100%; background:var(--soft); }
   .qnum { color:var(--coral); font-weight:700; font-size:17px; }
-  .prompt { font-size:21px; font-weight:700; margin:6px 0 12px; }
+  .prompt { font-size:22px; font-weight:700; margin:4px 0 14px; color:var(--navy); }
   .context { background:var(--panel); border-radius:8px; padding:12px 14px; margin:0 0 14px; white-space:pre-line; }
-  .opt { display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--line); margin:8px 0; padding:12px 14px; color:var(--ink); }
+  .opt { display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--line); margin:8px 0; padding:12px 14px; color:var(--ink); position:relative; z-index:1; }
   .opt.on { border-color:var(--navy); background:#E4EAF3; box-shadow:inset 4px 0 0 var(--navy); }
   .hint { color:var(--slate); font-size:15px; margin:-4px 0 8px; }
-  .gaptext { font-size:19px; line-height:2.4; }
+  .gaptext { font-size:19px; line-height:2.4; position:relative; z-index:1; }
   .gaptext input[type=text] { width:7.5em; display:inline-block; padding:4px 8px; margin:0 3px; border-width:2px; }
-  .bank { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .bank { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; position:relative; z-index:1; }
   .chip { background:var(--panel); border:1.5px solid var(--line); padding:8px 14px; color:var(--ink); }
   .chip.used { opacity:.4; }
-  .sortitem { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:10px 0; background:#fff; }
+  .sortitem { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:10px 0; background:#fff; position:relative; z-index:1; }
   .sortitem .boxes { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .sortitem .boxes button { background:#fff; border:1.5px solid var(--line); padding:6px 12px; font-size:16px; color:var(--ink); }
   .sortitem .boxes button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
-  .seq { min-height:50px; border:2px dashed var(--line); border-radius:10px; padding:6px; margin-bottom:12px; }
+  .seq { min-height:50px; border:2px dashed var(--line); border-radius:10px; padding:6px; margin-bottom:12px; position:relative; z-index:1; }
   .seq .opt { margin:6px 0; }
   .seq .n { display:inline-block; width:26px; height:26px; border-radius:50%; background:var(--coral); color:#fff; text-align:center; font-weight:700; font-size:15px; line-height:26px; margin-right:8px; }
-  .matchrow { display:grid; grid-template-columns: 1fr 1fr; gap:10px; align-items:center; margin:10px 0; }
-  .words { font-size:21px; line-height:2.2; }
+  .matchrow { display:grid; grid-template-columns: 1fr 1fr; gap:10px; align-items:center; margin:10px 0; position:relative; z-index:1; }
+  .words { font-size:22px; line-height:2.2; position:relative; z-index:1; }
   .word { display:inline; background:none; border:none; padding:2px 3px; margin:0; border-radius:6px; color:var(--ink); border-bottom:2px dotted var(--line); }
   .word.on { background:var(--coral); color:#fff; }
-  .nav { display:flex; gap:10px; margin-top:22px; }
-  .score { text-align:center; padding:24px; background:var(--navy); color:#fff; border-radius:14px; }
-  .score .big { font-size:56px; font-weight:700; line-height:1.1; }
-  .saved { font-size:15px; margin-top:8px; opacity:.9; }
+  .nav { display:flex; gap:10px; margin-top:18px; }
+  .score { text-align:center; }
+  .score .big { font-size:64px; font-weight:700; line-height:1.1; color:var(--navy); }
+  .score .qn { color:var(--coral); font-weight:700; font-size:20px; }
+  .saved { font-size:15px; margin-top:8px; color:var(--slate); }
   .rev { border-left:6px solid var(--line); }
   .rev.ok { border-left-color:var(--good); }
   .rev.no { border-left-color:var(--bad); }
@@ -76,24 +90,25 @@
   .good { color:var(--good); font-weight:700; }
   .bad { color:var(--bad); }
   .expl { background:var(--panel); border-radius:8px; padding:10px 12px; margin-top:8px; font-size:16px; }
-  .code { font-size:64px; font-weight:700; letter-spacing:10px; color:var(--navy); text-align:center; margin:6px 0; }
-  table { border-collapse:collapse; width:100%; font-size:15px; background:#fff; }
+  .code { font-size:72px; font-weight:700; letter-spacing:12px; color:var(--navy); text-align:center; margin:6px 0; }
+  table { border-collapse:collapse; width:100%; font-size:15px; background:#fff; color:var(--ink); }
   th, td { border:1px solid var(--line); padding:6px 8px; text-align:center; }
   th { background:var(--panel); }
   td:first-child, th:first-child { text-align:left; }
-  .tablewrap { overflow-x:auto; }
+  .tablewrap { overflow-x:auto; border-radius:10px; }
   th.click { cursor:pointer; text-decoration:underline; }
   .bar { height:14px; background:var(--panel); border-radius:6px; overflow:hidden; min-width:80px; }
   .bar div { height:100%; background:var(--good); }
   footer { text-align:center; margin-top:30px; }
-  footer a { color:var(--slate); font-size:15px; }
-  .loading { text-align:center; color:var(--slate); padding:40px; }
+  footer a { color:var(--pale); font-size:15px; }
+  .loading { text-align:center; color:var(--pale); padding:40px; }
+  details summary { cursor:pointer; }
 </style>
 </head>
 <body>
 <script>window.QUIZ_API_URL = "https://script.google.com/macros/s/AKfycbwsl6SGiMA7VLvbtgX9JDSl9VIwThMM23Ti01vfGKEn4hlKy9zR4uDQVCKXJw2KBqeV/exec";</script>
 <header>
-  <span class="brand" id="brand">W002 Starter Quizzes</span>
+  <span class="brand" id="brand">W002 · Starter quizzes</span>
   <span class="who" id="who"></span>
 </header>
 <div class="testbar" id="testbar" hidden>Test version: Draft questions are shown.</div>
@@ -189,12 +204,12 @@ function renderHome() {
   app.innerHTML = '<div class="loading">Loading quizzes…</div>';
   call('listQuizzes').then(function (list) {
     var units = {};
-    list.forEach(function (q) { if (q.count) (units[q.unit] = units[q.unit] || []).push(q); });
+    list.forEach(function (q) { if (q.count && !isThursday(q)) (units[q.unit] = units[q.unit] || []).push(q); });
     var keys = Object.keys(units).sort(function (a, b) { return a - b; });
     var current = store.get('unit') || keys[0];
     if (keys.indexOf(current) < 0) current = keys[0];
     app.innerHTML = '';
-    var c = el('<div><h1>Starter quizzes</h1>' + (profile() ? '' : '<div class="card">You have not joined a class yet. <a href="#" id="hj">Join your class</a></div>') +
+    var c = el('<div><h1>Starter quizzes</h1><p class="sub"><span class="md">Scan the QR code in your book, or choose a quiz.</span></p>' + (profile() ? '' : '<div class="plain">You have not joined a class yet. <a href="#" id="hj">Join your class</a></div>') +
       '<div class="unittabs" id="tabs"></div><div id="qlist"></div>' +
       '<footer><a href="#" id="tlink">For teachers</a></footer></div>');
     app.appendChild(c);
@@ -205,9 +220,12 @@ function renderHome() {
       c.querySelector('#tabs').innerHTML = keys.map(function (k) { return '<button data-u="' + k + '" class="' + (k === u ? 'on' : '') + '">Unit ' + esc(k) + '</button>'; }).join('');
       c.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { show(b.dataset.u); }; });
       var ql = c.querySelector('#qlist'); ql.innerHTML = '';
+      var lastGroup = null;
       (units[u] || []).forEach(function (q) {
+        var group = String(q.day).toLowerCase() === 'extra' ? 'Extension modules (two-week version)' : 'Week ' + (q.week || 1);
+        if (group !== lastGroup) { ql.appendChild(el('<div class="week">' + esc(group) + '</div>')); lastGroup = group; }
         var item = el('<div class="quizlink"><div class="dot">' + esc(q.module || '•') + '</div><div><div class="t">' + esc(q.title) + '</div>' +
-          '<div class="muted">' + (q.module ? 'Module ' + esc(q.module) + ': ' : '') + esc(q.moduleTitle) + ' · ' + q.count + ' questions</div></div></div>');
+          '<div class="muted">' + modLabel(q) + ' · ' + dayLabel(q) + ' · ' + q.count + ' questions</div></div></div>');
         item.onclick = function () { openQuiz(q.id); };
         ql.appendChild(item);
       });
@@ -216,6 +234,10 @@ function renderHome() {
   }, function (e) { app.innerHTML = '<div class="card err">Could not load quizzes: ' + esc(e.message) + '</div>'; });
 }
 
+var DAYS = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', extra: 'Extension' };
+function isThursday(q) { var d = String(q.day || '').trim().toLowerCase(); return d.slice(0, 3) === 'thu' || d === 'spare'; }   // Thursday = graded Blackboard quiz, so no starter; Spare = not in the book
+function modLabel(q) { return 'Module ' + esc(q.module); }
+function dayLabel(q) { return DAYS[String(q.day || '').trim().toLowerCase()] || esc(q.day); }
 function openQuiz(id) { profile() ? renderQuiz(id) : renderJoin(id); }
 
 /* ================= Question types ================= */
@@ -490,8 +512,9 @@ function renderQuiz(id) {
   setWho();
   app.innerHTML = '<div class="loading">Loading quiz…</div>';
   call('getQuiz', id).then(function (quiz) {
-    if (!quiz || !quiz.questions || !quiz.questions.length) {
-      app.innerHTML = '<div class="card">This quiz is not ready yet. <a href="#" id="bk">See all quizzes</a></div>';
+    if (!quiz || !quiz.questions || !quiz.questions.length || isThursday(quiz)) {
+      app.innerHTML = '<div class="card">' + (quiz && isThursday(quiz) ? 'There is no starter quiz on Thursday. Your teacher will tell you about the Blackboard quiz.' : 'This quiz is not ready yet.') +
+        ' <a href="#" id="bk">See all quizzes</a></div>';
       app.querySelector('#bk').onclick = function (e) { e.preventDefault(); renderHome(); };
       return;
     }
@@ -502,12 +525,12 @@ function renderQuiz(id) {
     function show() {
       var it = items[cur];
       app.innerHTML = '';
-      var c = el('<div><div class="muted">' + esc(quiz.title) + ' · Module ' + esc(quiz.module) + '</div>' +
+      var c = el('<div><h1>Starter quiz</h1><p class="sub"><span class="qn">' + esc(quiz.title) + '</span> <span class="md">· ' + modLabel(quiz) + '</span></p>' +
         '<div class="progress"><div style="width:' + Math.round(100 * (cur + 1) / items.length) + '%"></div></div>' +
-        '<div class="qnum">Question ' + (cur + 1) + ' of ' + items.length + '</div>' +
+        '<div class="card"><div class="qnum">Question ' + (cur + 1) + ' of ' + items.length + '</div>' +
         '<div class="prompt">' + esc(it.q.prompt) + '</div>' +
         (it.q.context ? '<div class="context">' + esc(it.q.context) + '</div>' : '') +
-        '<div id="qbox"></div>' +
+        '<div id="qbox"></div></div>' +
         '<div class="nav">' + (cur > 0 ? '<button class="btn2" id="back">Back</button>' : '') + '<span class="spacer"></span>' +
         '<button class="btn" id="next">' + (cur === items.length - 1 ? 'Finish' : 'Next') + '</button></div><div id="warn"></div></div>');
       app.appendChild(c);
@@ -521,7 +544,7 @@ function renderQuiz(id) {
         var missing = items.filter(function (x) { return !x.T.answered(x.m); }).length;
         if (missing && !next.dataset.sure) {
           next.dataset.sure = '1'; next.textContent = 'Finish anyway';
-          c.querySelector('#warn').innerHTML = '<div class="err">You have not answered ' + missing + ' question' + (missing > 1 ? 's' : '') + '. Use Back to check.</div>';
+          c.querySelector('#warn').innerHTML = '<div class="navyerr">You have not answered ' + missing + ' question' + (missing > 1 ? 's' : '') + '. Use Back to check.</div>';
           return;
         }
         finish();
@@ -532,7 +555,8 @@ function renderQuiz(id) {
       var score = res.filter(function (r) { return r.correct; }).length;
       var p = profile() || {};
       app.innerHTML = '';
-      var c = el('<div><div class="score"><div>' + esc(quiz.title) + '</div><div class="big">' + score + ' / ' + items.length + '</div>' +
+      var c = el('<div><h1>Starter quiz</h1><p class="sub"><span class="qn">' + esc(quiz.title) + '</span> <span class="md">· ' + modLabel(quiz) + '</span></p>' +
+        '<div class="card score"><div class="qn">Your score</div><div class="big">' + score + ' / ' + items.length + '</div>' +
         '<div class="saved" id="saved">Saving your result…</div></div>' +
         '<h2>Check your answers</h2><div id="review"></div>' +
         '<div class="nav"><button class="btn2" id="again">Try again</button><span class="spacer"></span><button class="btn" id="home">All quizzes</button></div></div>');
@@ -540,7 +564,7 @@ function renderQuiz(id) {
       var rv = c.querySelector('#review');
       items.forEach(function (x, i) {
         var ok = res[i].correct;
-        rv.appendChild(el('<div class="card rev ' + (ok ? 'ok' : 'no') + '"><div class="row"><span class="qnum">Question ' + (i + 1) + '</span><span class="spacer"></span>' +
+        rv.appendChild(el('<div class="plain rev ' + (ok ? 'ok' : 'no') + '"><div class="row"><span class="qnum">Question ' + (i + 1) + '</span><span class="spacer"></span>' +
           '<span class="tag ' + (ok ? 'ok' : 'no') + '">' + (ok ? 'Correct' : 'Not quite') + '</span></div>' +
           '<div style="font-weight:700;margin:6px 0">' + esc(x.q.prompt) + '</div>' +
           (x.q.context ? '<div class="context">' + esc(x.q.context) + '</div>' : '') +
@@ -625,15 +649,15 @@ function renderResults(d, code, pin) {
   var qids = Object.keys(quizzes).sort();
   var names = Object.keys(students).sort();
   app.innerHTML = '';
-  var c = el('<div><h1>Class ' + esc(d.cls.code) + '</h1><div class="muted">' + esc(d.cls.teacher) + (d.cls.label ? ' · ' + esc(d.cls.label) : '') +
+  var c = el('<div><h1>Class ' + esc(d.cls.code) + '</h1><div class="onnavy">' + esc(d.cls.teacher) + (d.cls.label ? ' · ' + esc(d.cls.label) : '') +
     ' · ' + names.length + ' students · ' + d.attempts.length + ' quiz attempts</div>' +
     '<div class="row" style="margin:12px 0"><button class="btn2" id="rf">Refresh</button><button class="btn2" id="tb">Back</button></div>' +
-    '<h2>Scores (first try)</h2><p class="muted">Each number is the score on the first try. ↻ shows how many tries, and the best score. Tap a quiz name to see which questions were difficult.</p>' +
+    '<h2>Scores (first try)</h2><p class="onnavy">Each number is the score on the first try. ↻ shows how many tries, and the best score. Tap a quiz name to see which questions were difficult.</p>' +
     '<div class="tablewrap" id="tw"></div><div id="detail"></div></div>');
   app.appendChild(c);
   c.querySelector('#rf').onclick = function () { call('results', code, pin).then(function (x) { renderResults(x, code, pin); }); };
   c.querySelector('#tb').onclick = function () { renderTeacher(); };
-  if (!names.length) { c.querySelector('#tw').innerHTML = '<div class="card">No results yet. Students need to join with code <b>' + esc(d.cls.code) + '</b> and finish a quiz.</div>'; return; }
+  if (!names.length) { c.querySelector('#tw').innerHTML = '<div class="plain">No results yet. Students need to join with code <b>' + esc(d.cls.code) + '</b> and finish a quiz.</div>'; return; }
   var html = '<table><tr><th>Student</th>' + qids.map(function (q) { return '<th class="click" data-q="' + esc(q) + '" title="' + esc(quizzes[q]) + '">' + esc(q) + '</th>'; }).join('') + '</tr>';
   names.forEach(function (k) {
     var s = students[k];
