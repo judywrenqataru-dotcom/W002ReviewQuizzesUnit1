@@ -31,7 +31,9 @@
   .onnavy { color:var(--pale); font-size:15px; }
   label { display:block; font-weight:700; margin:12px 0 4px; }
   input[type=text], input[type=password], select { font:inherit; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; width:100%; background:#fff; color:var(--ink); }
-  input:focus, select:focus { outline:none; border-color:var(--navy); }
+  textarea.short { font:inherit; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; width:100%; min-height:110px; resize:vertical; background:#fff; color:var(--ink); position:relative; z-index:1; }
+  .youans { background:var(--panel); border-radius:8px; padding:10px 12px; margin-top:6px; white-space:pre-line; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--navy); }
   button { font:inherit; cursor:pointer; border-radius:10px; border:none; padding:12px 22px; }
   .btn { background:var(--coral); color:#fff; font-weight:700; }
   .btn:disabled { opacity:.45; cursor:default; }
@@ -293,7 +295,7 @@ function renderHome() {
         var item = el('<div class="quizlink"><div class="dot">' + esc(q.module || '•') + '</div><div><div class="t">' + esc(q.title) + '</div>' +
           '<div class="muted">' + modLabel(q) + ' · ' + dayLabel(q) + ' · ' + q.count + ' questions</div></div></div>');
         item.onclick = function () { openQuiz(q.id); };
-        if (tch) {
+        if (tch && !isAboutYou(q)) {
           var rb = el('<button class="resbtn">Results</button>');
           rb.onclick = function (e) { e.stopPropagation(); openDashboard(tch.code, tch.pin, q.id); };
           item.appendChild(rb);
@@ -309,7 +311,12 @@ var DAYS = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu
 function isThursday(q) { var d = String(q.day || '').trim().toLowerCase(); return d.slice(0, 3) === 'thu' || d === 'spare'; }   // Thursday = graded Blackboard quiz, so no starter; Spare = not in the book
 function modLabel(q) { return 'Module ' + esc(q.module); }
 function dayLabel(q) { return DAYS[String(q.day || '').trim().toLowerCase()] || esc(q.day); }
-function openQuiz(id) { profile() ? renderQuiz(id) : renderJoin(id); }
+// "About you" quizzes: every question is short answer, so there is no score. Students can open them without
+// joining a class, nothing is saved, and teacher results leave them out. The quiz list from the back office
+// does not say which question types a quiz has, so list them here (a quiz is also added once it is opened).
+var ABOUT_YOU = { 'u0-q01': true, 'u0-q02': true };
+function isAboutYou(q) { return !!ABOUT_YOU[String((q && q.id) || q || '').toLowerCase()]; }
+function openQuiz(id) { profile() || isAboutYou(id) ? renderQuiz(id) : renderJoin(id); }
 
 /* ================= Question types ================= */
 // Each type: build(q) -> model; view(model, container, onChange); answered(model); correct(model); response(model) -> text; review(model) -> html
@@ -578,6 +585,22 @@ TYPES['tap word'] = {
   }
 };
 
+TYPES['short'] = {   // short answer about yourself: no right or wrong answer, never scored or saved
+  noScore: true,
+  build: function () { return { val: '' }; },
+  view: function (m, box, changed) {
+    box.appendChild(el('<div class="hint">Type a short answer. There is no right or wrong answer.</div>'));
+    var t = el('<textarea class="short" maxlength="400" autocomplete="off" placeholder="Your answer"></textarea>');
+    t.value = m.val;
+    t.oninput = function () { m.val = t.value; changed(); };
+    box.appendChild(t);
+  },
+  answered: function () { return true; },   // answering is optional
+  correct: function () { return true; },
+  response: function () { return ''; },
+  review: function (m) { return '<div class="youans">' + (m.val.trim() ? esc(m.val.trim()) : '<span class="muted">No answer</span>') + '</div>'; }
+};
+
 /* ================= Quiz ================= */
 function renderQuiz(id) {
   setWho();
@@ -592,6 +615,9 @@ function renderQuiz(id) {
     var items = quiz.questions.filter(function (q) { return TYPES[q.type]; }).map(function (q) {
       return { q: q, T: TYPES[q.type], m: TYPES[q.type].build(q) };
     });
+    var scored = items.filter(function (x) { return !x.T.noScore; });
+    if (items.length && !scored.length) ABOUT_YOU[quiz.id] = true;
+    if (scored.length && !profile()) { renderJoin(id); return; }
     var started = Date.now(), cur = 0;
     function show() {
       var it = items[cur];
@@ -621,19 +647,36 @@ function renderQuiz(id) {
         finish();
       };
     }
+    function finishAboutYou() {   // nothing is scored, saved or sent
+      app.innerHTML = '';
+      var c = el('<div><h1>Starter quiz</h1><p class="sub"><span class="qn">' + esc(quiz.title) + '</span> <span class="md">· ' + modLabel(quiz) + '</span></p>' +
+        '<div class="card score"><div class="big">Done!</div><p>There are no right or wrong answers. Your answers are not saved, so be ready to tell a classmate or your teacher about them.</p></div>' +
+        '<h2>Your answers</h2><div id="review"></div>' +
+        '<div class="nav"><button class="btn2" id="again">Start again</button><span class="spacer"></span><button class="btn" id="home">All quizzes</button></div></div>');
+      app.appendChild(c);
+      var rv = c.querySelector('#review');
+      items.forEach(function (x, i) {
+        rv.appendChild(el('<div class="plain rev"><span class="qnum">Question ' + (i + 1) + '</span>' +
+          '<div style="font-weight:700;margin:6px 0">' + esc(x.q.prompt) + '</div>' + x.T.review(x.m) + '</div>'));
+      });
+      c.querySelector('#again').onclick = function () { renderQuiz(id); };
+      c.querySelector('#home').onclick = function () { renderHome(); };
+      window.scrollTo(0, 0);
+    }
     function finish() {
-      var res = items.map(function (x) { return { n: x.q.n, type: x.q.type, correct: x.T.correct(x.m), response: x.T.response(x.m) }; });
+      if (!scored.length) { finishAboutYou(); return; }
+      var res = scored.map(function (x) { return { n: x.q.n, type: x.q.type, correct: x.T.correct(x.m), response: x.T.response(x.m) }; });
       var score = res.filter(function (r) { return r.correct; }).length;
       var p = profile() || {};
       app.innerHTML = '';
       var c = el('<div><h1>Starter quiz</h1><p class="sub"><span class="qn">' + esc(quiz.title) + '</span> <span class="md">· ' + modLabel(quiz) + '</span></p>' +
-        '<div class="card score"><div class="qn">Your score</div><div class="big">' + score + ' / ' + items.length + '</div>' +
+        '<div class="card score"><div class="qn">Your score</div><div class="big">' + score + ' / ' + scored.length + '</div>' +
         '<div class="saved" id="saved">Saving your result…</div></div>' +
         '<h2>Check your answers</h2><div id="review"></div>' +
         '<div class="nav"><button class="btn2" id="again">Try again</button><span class="spacer"></span><button class="btn" id="home">All quizzes</button></div></div>');
       app.appendChild(c);
       var rv = c.querySelector('#review');
-      items.forEach(function (x, i) {
+      scored.forEach(function (x, i) {
         var ok = res[i].correct;
         rv.appendChild(el('<div class="plain rev ' + (ok ? 'ok' : 'no') + '"><div class="row"><span class="qnum">Question ' + (i + 1) + '</span><span class="spacer"></span>' +
           '<span class="tag ' + (ok ? 'ok' : 'no') + '">' + (ok ? 'Correct' : 'Not quite') + '</span></div>' +
@@ -644,7 +687,7 @@ function renderQuiz(id) {
       c.querySelector('#again').onclick = function () { renderQuiz(id); };
       c.querySelector('#home').onclick = function () { renderHome(); };
       var payload = { code: p.code, name: p.name, device: deviceId(), quizId: quiz.id, quizTitle: quiz.title,
-        score: score, total: items.length, seconds: Math.round((Date.now() - started) / 1000), answers: res };
+        score: score, total: scored.length, seconds: Math.round((Date.now() - started) / 1000), answers: res };
       function save() {
         var s = c.querySelector('#saved'); s.textContent = 'Saving your result…';
         call('submit', payload).then(function () { s.textContent = '✓ Saved. Your teacher can see this result.'; },
@@ -764,7 +807,7 @@ function firstTries(qid) {
 function renderDashboard() {
   setWho(); setWide(true);
   var d = T.data;
-  var starters = T.quizzes.filter(function (q) { return q.count && !isThursday(q); });
+  var starters = T.quizzes.filter(function (q) { return q.count && !isThursday(q) && !isAboutYou(q); });
   var units = {}; starters.forEach(function (q) { (units[q.unit] = units[q.unit] || []).push(q); });
   var keys = Object.keys(units).sort(function (a, b) { return a - b; });
   // default unit: the latest unit with results, else Unit 1
@@ -837,7 +880,7 @@ function renderQuizResults(qid) {
   getQuizCached(qid).then(function (quiz) {
     if (!quiz) { app.innerHTML = '<div class="card">Quiz not found.</div>'; return; }
     var f = firstTries(qid), nStudents = Object.keys(T.studentIndex).length;
-    var qs = quiz.questions.filter(function (q) { return TYPES[q.type]; });
+    var qs = quiz.questions.filter(function (q) { return TYPES[q.type] && !TYPES[q.type].noScore; });
     app.innerHTML = '';
     var c = el('<div>' + teacherBar(esc(quiz.title), 'Unit ' + esc(quiz.unit) + ' · ' + modLabel(quiz) + ' · ' + dayLabel(quiz) + ' · ' + f.length + ' of ' + nStudents + ' students · first tries') +
       '<div class="row" style="margin:6px 0 4px"><button class="btn2 small" id="back">← All quizzes</button><span class="spacer"></span>' +
