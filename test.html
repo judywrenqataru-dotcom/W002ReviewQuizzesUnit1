@@ -132,6 +132,10 @@
   .scorechips { display:flex; flex-wrap:wrap; gap:8px; }
   .chipscore { background:#fff; color:var(--ink); border-radius:20px; padding:6px 14px; display:flex; gap:8px; align-items:center; font-size:16px; }
   .stable td { text-align:left; } .stable td:nth-child(2) { text-align:center; white-space:nowrap; }
+  .secpick { width:auto; max-width:100%; padding:7px 10px; font-size:16px; font-weight:700; color:var(--navy); }
+  .tbar .secpick { align-self:center; }
+  .tcodes { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 0; }
+  .tcodes button { background:var(--panel); border:1.5px solid var(--line); padding:4px 12px; font-size:15px; color:var(--navy); font-weight:700; }
   .resbtn { margin-left:auto; background:var(--panel); color:var(--navy); font-weight:700; padding:8px 14px; font-size:15px; }
   /* class review screen */
   .ptop { margin-bottom:10px; }
@@ -192,17 +196,54 @@ var store = {
 };
 function profile() { return store.get('profile'); }
 // Teacher sign-in lives only in this browser tab session (sessionStorage) and lasts at most 3 hours.
-// The PIN is never kept on the device after the tab closes; only the class code is remembered.
+// The PIN is never kept on the device after the tab closes; only the class codes are remembered.
+// A teacher can be signed in to several sections at once and switch between them.
 var tsession = {
   key: 'w002_tsession', mem: null,
   get: function () {
     var v = null; try { v = JSON.parse(sessionStorage.getItem(this.key)); } catch (e) { v = this.mem; }
-    if (v && v.exp > Date.now()) return v;
-    this.del(); return null;
+    if (!(v && v.exp > Date.now())) { this.del(); return null; }
+    if (!v.classes) v.classes = v.code ? [{ code: v.code, pin: v.pin, teacher: v.teacher, label: v.label || '' }] : [];   // sign-in saved by the earlier version
+    var cur = null;
+    v.classes.forEach(function (k) { if (k.code === v.code) cur = k; });
+    cur = cur || v.classes[0];
+    if (!cur) { this.del(); return null; }
+    v.code = cur.code; v.pin = cur.pin; v.teacher = cur.teacher; v.label = cur.label || '';
+    return v;
   },
-  set: function (v) { v.exp = Date.now() + 3 * 60 * 60 * 1000; try { sessionStorage.setItem(this.key, JSON.stringify(v)); } catch (e) { this.mem = v; } store.set('tcode', v.code); },
+  save: function (v) {
+    v.exp = Date.now() + 3 * 60 * 60 * 1000;
+    try { sessionStorage.setItem(this.key, JSON.stringify(v)); } catch (e) { this.mem = v; }
+    store.set('tcode', v.code);
+  },
+  // add a section (or update it) and make it the current one
+  add: function (k) {
+    var v = this.get() || { classes: [] };
+    k = { code: k.code, pin: k.pin, teacher: k.teacher || '', label: k.label || '' };
+    v.classes = v.classes.filter(function (x) { return x.code !== k.code; });
+    v.classes.push(k);
+    v.classes.sort(function (a, b) { return a.code < b.code ? -1 : a.code > b.code ? 1 : 0; });
+    v.code = k.code;
+    this.save(v);
+    var codes = (store.get('tcodes') || []).filter(function (c) { return c !== k.code; });
+    codes.unshift(k.code); store.set('tcodes', codes.slice(0, 8));
+  },
+  use: function (code) { var v = this.get(); if (v) { v.code = code; this.save(v); } return this.get(); },
   del: function () { try { sessionStorage.removeItem(this.key); } catch (e) {} this.mem = null; }
 };
+function sectionName(k) { return k.code + (k.label ? ' · ' + k.label : ''); }
+// A drop-down of the sections this teacher is signed in to, with a last choice to add another one.
+function sectionPicker(id, onPick, onAdd) {
+  var v = tsession.get(); if (!v) return null;
+  var s = el('<select class="secpick" id="' + id + '" aria-label="Section">' +
+    v.classes.map(function (k) { return '<option value="' + esc(k.code) + '"' + (k.code === v.code ? ' selected' : '') + '>Class ' + esc(sectionName(k)) + '</option>'; }).join('') +
+    '<option value="__add">+ Add another section…</option></select>');
+  s.onchange = function () {
+    if (s.value === '__add') { s.value = v.code; onAdd(); return; }
+    onPick(tsession.use(s.value));
+  };
+  return s;
+}
 store.del('teacher');   // remove sign-ins saved by the earlier version (they kept the PIN)
 function deviceId() {
   var d = store.get('device');
@@ -277,9 +318,10 @@ function renderHome() {
     app.appendChild(c);
     var tch = tsession.get();
     if (tch && tch.code) {
-      var tb = el('<div class="plain row" style="margin-bottom:6px"><span>Teacher view: Class <b>' + esc(tch.code) + '</b>' + (tch.teacher ? ' · ' + esc(tch.teacher) : '') + '</span><span class="spacer"></span><button class="btn small" id="tres">Open results</button></div>');
+      var tb = el('<div class="plain row" style="margin-bottom:6px"><span>Teacher view: <span id="tsec"></span> <span id="tname">' + (tch.teacher ? '· ' + esc(tch.teacher) : '') + '</span></span><span class="spacer"></span><button class="btn small" id="tres">Open results</button></div>');
       c.insertBefore(tb, c.querySelector('#tabs'));
-      tb.querySelector('#tres').onclick = function () { openDashboard(tch.code, tch.pin); };
+      tb.querySelector('#tsec').appendChild(sectionPicker('hsec', function (t) { tb.querySelector('#tname').textContent = t.teacher ? '· ' + t.teacher : ''; }, function () { renderTeacher(); }));
+      tb.querySelector('#tres').onclick = function () { var t = tsession.get(); if (t) openDashboard(t.code, t.pin); else renderTeacher(); };
     }
     var hj = c.querySelector('#hj'); if (hj) hj.onclick = function (e) { e.preventDefault(); renderJoin(); };
     c.querySelector('#tlink').onclick = function (e) { e.preventDefault(); renderTeacher(); };
@@ -297,7 +339,7 @@ function renderHome() {
         item.onclick = function () { openQuiz(q.id); };
         if (tch) {
           var rb = el('<button class="resbtn">Results</button>');
-          rb.onclick = function (e) { e.stopPropagation(); openDashboard(tch.code, tch.pin, q.id); };
+          rb.onclick = function (e) { e.stopPropagation(); var t = tsession.get(); if (t) openDashboard(t.code, t.pin, q.id); else renderTeacher(); };
           item.appendChild(rb);
         }
         ql.appendChild(item);
@@ -717,11 +759,19 @@ function renderQuiz(id) {
 /* ================= Teachers ================= */
 function renderTeacher() {
   setWho();
-  var saved = { code: store.get('tcode') || '' };
+  var sess = tsession.get();
+  var mine = sess ? sess.classes.map(function (k) { return k.code; }) : [];
+  var known = (store.get('tcodes') || []).filter(function (k) { return mine.indexOf(k) < 0; });
+  var saved = { code: sess ? (known[0] || '') : (store.get('tcode') || '') };
   app.innerHTML = '';
   var c = el('<div><h1>For teachers</h1>' +
-    '<div class="card"><h2 style="margin-top:0">See your class results</h2>' +
+    (sess ? '<div class="card"><h2 style="margin-top:0">Your sections</h2><p class="muted">You are signed in to these sections on this tab. Switch between them at the top of the results page.</p>' +
+      sess.classes.map(function (k) { return '<div class="row" style="margin:8px 0"><span><b>Class ' + esc(k.code) + '</b>' + (k.label ? ' · ' + esc(k.label) : '') + '</span><span class="spacer"></span><button class="btn small" data-open="' + esc(k.code) + '">See results</button></div>'; }).join('') +
+      '</div>' : '') +
+    '<div class="card"><h2 style="margin-top:0">' + (sess ? 'Add another section' : 'See your class results') + '</h2>' +
+    (sess ? '<p class="muted">Type the class code and PIN for your other section. You stay signed in to the sections above.</p>' : '') +
     '<label for="tc">Class code</label><input type="text" id="tc" autocapitalize="characters" value="' + esc(saved.code || '') + '">' +
+    (known.length ? '<div class="tcodes"><span class="muted">Codes used on this device:</span>' + known.map(function (k) { return '<button data-code="' + esc(k) + '">' + esc(k) + '</button>'; }).join('') + '</div>' : '') +
     '<label for="tp">Teacher PIN</label><input type="password" id="tp" inputmode="numeric" autocomplete="off" value="">' +
     '<div class="row" style="margin-top:12px"><button class="btn" id="tgo">See results</button></div><div class="err" id="terr"></div></div>' +
     '<div class="card"><h2 style="margin-top:0">Start a new class</h2>' +
@@ -732,6 +782,8 @@ function renderTeacher() {
     '<footer><a href="#" id="hb">Back to the quizzes</a></footer></div>');
   app.appendChild(c);
   c.querySelector('#hb').onclick = function (e) { e.preventDefault(); renderHome(); };
+  c.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { var t = tsession.use(b.dataset.open); openDashboard(t.code, t.pin); }; });
+  c.querySelectorAll('[data-code]').forEach(function (b) { b.onclick = function () { c.querySelector('#tc').value = b.dataset.code; c.querySelector('#tp').focus(); }; });
   c.querySelector('#tgo').onclick = function () {
     var code = c.querySelector('#tc').value.trim().toUpperCase(), pin = c.querySelector('#tp').value.trim();
     c.querySelector('#terr').textContent = '';
@@ -744,7 +796,7 @@ function renderTeacher() {
     if (!t) { c.querySelector('#nerr').textContent = 'Please type your name.'; return; }
     btn.disabled = true; btn.textContent = 'Making…';
     call('createClass', t, l).then(function (cls) {
-      tsession.set({ code: cls.code, pin: cls.pin, teacher: cls.teacher });
+      tsession.add({ code: cls.code, pin: cls.pin, teacher: cls.teacher, label: cls.label });
       app.innerHTML = '';
       var d = el('<div><h1>Your class is ready</h1><div class="card" style="text-align:center">' +
         '<div class="muted">' + esc(cls.teacher) + (cls.label ? ' · ' + esc(cls.label) : '') + '</div>' +
@@ -786,8 +838,8 @@ function openDashboard(code, pin, startQuiz) {
   setWide(true);
   app.innerHTML = '<div class="loading">Loading results…</div>';
   Promise.all([call('results', code, pin), T.quizzes ? Promise.resolve(T.quizzes) : call('listQuizzes')]).then(function (r) {
-    T.data = r[0]; T.code = code; T.pin = pin; T.quizzes = r[1];
-    tsession.set({ code: code, pin: pin, teacher: r[0].cls.teacher });
+    T.data = r[0]; T.code = r[0].cls.code || code; T.pin = pin; T.quizzes = r[1];
+    tsession.add({ code: T.code, pin: pin, teacher: r[0].cls.teacher, label: r[0].cls.label });
     buildIndex();
     startQuiz ? renderQuizResults(startQuiz) : renderDashboard();
   }, function (e) { setWide(false); app.innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; });
@@ -799,10 +851,13 @@ function refreshData(then) {
 
 function teacherBar(title, sub) {
   return '<div class="tbar"><div><h1>' + title + '</h1>' + (sub ? '<div class="onnavy">' + sub + '</div>' : '') + '</div><span class="spacer"></span>' +
+    '<span id="secslot"></span>' +
     '<label class="toggle"><input type="checkbox" id="names"' + (T.showNames ? ' checked' : '') + '> Show names</label>' +
     '<button class="btn2 small" id="rf">Refresh</button><button class="btn2 small" id="sq">Student quizzes</button><button class="btn2 small" id="out">Sign out</button></div>';
 }
-function wireBar(c, redraw) {
+function wireBar(c, redraw, qid) {
+  var pick = sectionPicker('tsec', function (t) { openDashboard(t.code, t.pin, qid); }, function () { setWide(false); renderTeacher(); });
+  if (pick) c.querySelector('#secslot').appendChild(pick);
   c.querySelector('#names').onchange = function () { T.showNames = this.checked; redraw(); };
   c.querySelector('#rf').onclick = function () { refreshData(redraw); };
   c.querySelector('#sq').onclick = function () { setWide(false); renderHome(); };
@@ -911,7 +966,7 @@ function renderAboutYouResults(qid) {
     var c = el('<div>' + teacherBar(esc(quiz.title), 'Unit ' + esc(quiz.unit) + ' · ' + modLabel(quiz) + ' · ' + dayLabel(quiz) + ' · ' + who.length + ' of ' + nStudents + ' students · short answers, not scored') +
       '<div class="row" style="margin:6px 0 4px"><button class="btn2 small" id="back">← All quizzes</button></div><div id="ans"></div></div>');
     app.appendChild(c);
-    wireBar(c, function () { renderAboutYouResults(qid); });
+    wireBar(c, function () { renderAboutYouResults(qid); }, qid);
     c.querySelector('#back').onclick = renderDashboard;
     var box = c.querySelector('#ans');
     if (!who.length) { box.innerHTML = '<div class="plain">No one has done this quiz yet.</div>'; return; }
@@ -942,7 +997,7 @@ function renderQuizResults(qid) {
       '<div class="qgrid" id="qg"></div>' +
       '<h2>Scores</h2><div id="scores"></div></div>');
     app.appendChild(c);
-    wireBar(c, function () { renderQuizResults(qid); });
+    wireBar(c, function () { renderQuizResults(qid); }, qid);
     c.querySelector('#back').onclick = renderDashboard;
     var rv = c.querySelector('#review'); if (rv) rv.onclick = function () { renderPresent(quiz, 0); };
     var g = c.querySelector('#qg');
