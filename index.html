@@ -136,6 +136,7 @@
   .tbar .secpick { align-self:center; }
   .tcodes { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 0; }
   .tcodes button { background:var(--panel); border:1.5px solid var(--line); padding:4px 12px; font-size:15px; color:var(--navy); font-weight:700; }
+  .secrow { display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap:8px; margin:6px 0; }
   .resbtn { margin-left:auto; background:var(--panel); color:var(--navy); font-weight:700; padding:8px 14px; font-size:15px; }
   /* class review screen */
   .ptop { margin-bottom:10px; }
@@ -237,7 +238,7 @@ function sectionPicker(id, onPick, onAdd) {
   var v = tsession.get(); if (!v) return null;
   var s = el('<select class="secpick" id="' + id + '" aria-label="Section">' +
     v.classes.map(function (k) { return '<option value="' + esc(k.code) + '"' + (k.code === v.code ? ' selected' : '') + '>Class ' + esc(sectionName(k)) + '</option>'; }).join('') +
-    '<option value="__add">+ Add another section…</option></select>');
+    '<option value="__add">+ Add a class…</option></select>');
   s.onchange = function () {
     if (s.value === '__add') { s.value = v.code; onAdd(); return; }
     onPick(tsession.use(s.value));
@@ -318,9 +319,10 @@ function renderHome() {
     app.appendChild(c);
     var tch = tsession.get();
     if (tch && tch.code) {
-      var tb = el('<div class="plain row" style="margin-bottom:6px"><span>Teacher view: <span id="tsec"></span> <span id="tname">' + (tch.teacher ? '· ' + esc(tch.teacher) : '') + '</span></span><span class="spacer"></span><button class="btn small" id="tres">Open results</button></div>');
+      var tb = el('<div class="plain row" style="margin-bottom:6px"><span>Teacher view: <span id="tsec"></span> <span id="tname">' + (tch.teacher ? '· ' + esc(tch.teacher) : '') + '</span></span><span class="spacer"></span><button class="btn small" id="tres">Open results</button><button class="btn2 small" id="tout">Sign out</button></div>');
       c.insertBefore(tb, c.querySelector('#tabs'));
       tb.querySelector('#tsec').appendChild(sectionPicker('hsec', function (t) { tb.querySelector('#tname').textContent = t.teacher ? '· ' + t.teacher : ''; }, function () { renderTeacher(); }));
+      tb.querySelector('#tout').onclick = teacherSignOut;
       tb.querySelector('#tres').onclick = function () { var t = tsession.get(); if (t) openDashboard(t.code, t.pin); else renderTeacher(); };
     }
     var hj = c.querySelector('#hj'); if (hj) hj.onclick = function (e) { e.preventDefault(); renderJoin(); };
@@ -757,58 +759,147 @@ function renderQuiz(id) {
 }
 
 /* ================= Teachers ================= */
-function renderTeacher() {
-  setWho();
+// Sign in with any one class code and the PIN: the back office returns every class that shares that PIN.
+function teacherSignIn(code, pin) {
+  return call('signIn', code, pin).then(function (res) {
+    res.classes.forEach(function (k) { tsession.add({ code: k.code, pin: pin, teacher: k.teacher, label: k.label }); });
+    tsession.use(code);
+  }, function (e) {
+    if (!/Unknown request/.test(e.message)) throw e;
+    return call('results', code, pin);   // the back office has not been updated yet: one class at a time, as before
+  });
+}
+function addClassesToSession(res, pin) {
+  res.classes.forEach(function (k) { tsession.add({ code: k.code, pin: pin, teacher: k.teacher, label: k.label }); });
+}
+// Sign out ends the sign-in and forgets the class codes on this device (for shared computers).
+function teacherSignOut() { tsession.del(); store.del('tcodes'); store.del('tcode'); setWide(false); renderTeacher(true); }
+function sectionRow(i) {
+  return '<div class="secrow"><input type="text" class="sc" maxlength="8" autocapitalize="characters" autocomplete="off" aria-label="Class code ' + i + '" placeholder="Class code, e.g. SARA' + i + '">' +
+    '<input type="text" class="sl" maxlength="60" autocomplete="off" aria-label="Label for class ' + i + '" placeholder="Label, e.g. Sun/Tue 8:00"></div>';
+}
+function readSections(box) {
+  return Array.prototype.map.call(box.querySelectorAll('.secrow'), function (r) {
+    return { code: r.querySelector('.sc').value.replace(/\s+/g, '').toUpperCase(), label: r.querySelector('.sl').value.trim() };
+  }).filter(function (x) { return x.code || x.label; });
+}
+function busy(btn, on, text) { btn.disabled = on; if (text) btn.textContent = text; }
+
+function renderTeacher(signedOut) {
+  setWho(); setWide(false);
   var sess = tsession.get();
-  var mine = sess ? sess.classes.map(function (k) { return k.code; }) : [];
-  var known = (store.get('tcodes') || []).filter(function (k) { return mine.indexOf(k) < 0; });
-  var saved = { code: sess ? (known[0] || '') : (store.get('tcode') || '') };
   app.innerHTML = '';
+  if (sess) { renderTeacherHome(sess); return; }
   var c = el('<div><h1>For teachers</h1>' +
-    (sess ? '<div class="card"><h2 style="margin-top:0">Your sections</h2><p class="muted">You are signed in to these sections on this tab. Switch between them at the top of the results page.</p>' +
-      sess.classes.map(function (k) { return '<div class="row" style="margin:8px 0"><span><b>Class ' + esc(k.code) + '</b>' + (k.label ? ' · ' + esc(k.label) : '') + '</span><span class="spacer"></span><button class="btn small" data-open="' + esc(k.code) + '">See results</button></div>'; }).join('') +
-      '</div>' : '') +
-    '<div class="card"><h2 style="margin-top:0">' + (sess ? 'Add another section' : 'See your class results') + '</h2>' +
-    (sess ? '<p class="muted">Type the class code and PIN for your other section. You stay signed in to the sections above.</p>' : '') +
-    '<label for="tc">Class code</label><input type="text" id="tc" autocapitalize="characters" value="' + esc(saved.code || '') + '">' +
-    (known.length ? '<div class="tcodes"><span class="muted">Codes used on this device:</span>' + known.map(function (k) { return '<button data-code="' + esc(k) + '">' + esc(k) + '</button>'; }).join('') + '</div>' : '') +
-    '<label for="tp">Teacher PIN</label><input type="password" id="tp" inputmode="numeric" autocomplete="off" value="">' +
-    '<div class="row" style="margin-top:12px"><button class="btn" id="tgo">See results</button></div><div class="err" id="terr"></div></div>' +
-    '<div class="card"><h2 style="margin-top:0">Start a new class</h2>' +
-    '<p class="muted">Do this once for each class you teach, at the start of your first lesson. You will get a class code for students and a PIN for you.</p>' +
-    '<label for="nt">Your name</label><input type="text" id="nt" placeholder="For example: Ms Sara">' +
-    '<label for="nl">Class label (anything that helps you)</label><input type="text" id="nl" placeholder="For example: Section 12, Sun/Tue 8:00">' +
-    '<div class="row" style="margin-top:12px"><button class="btn" id="ngo">Make my class code</button></div><div class="err" id="nerr"></div></div>' +
+    (signedOut ? '<div class="plain">You are signed out.</div>' : '') +
+    '<div class="card"><h2>Sign in</h2><p class="muted">Use any one of your class codes and your PIN. You will see all your classes.</p>' +
+    '<label for="tc">Class code</label><input type="text" id="tc" maxlength="8" autocapitalize="characters" autocomplete="off" value="' + esc(store.get('tcode') || '') + '">' +
+    '<label for="tp">Your PIN</label><input type="password" id="tp" inputmode="numeric" autocomplete="off" value="">' +
+    '<div class="row" style="margin-top:12px"><button class="btn" id="tgo">See results</button></div><div class="err" id="terr"></div>' +
+    '<p class="muted">Forgot your PIN? Ask the course coordinator.</p></div>' +
+    '<div class="card"><h2>Set up your classes</h2>' +
+    '<p class="muted">Do this once, at the start of the course. Choose a class code for each class you teach, and one PIN for you. Students type the class code. The PIN is only for you.</p>' +
+    '<label for="nt">Your name</label><input type="text" id="nt" maxlength="60" placeholder="For example: Ms Sara">' +
+    '<label for="np">Choose a PIN (4 to 8 numbers)</label><input type="password" id="np" inputmode="numeric" maxlength="8" autocomplete="new-password">' +
+    '<label for="np2">Type your PIN again</label><input type="password" id="np2" inputmode="numeric" maxlength="8" autocomplete="new-password">' +
+    '<label>Your classes</label><p class="muted" style="margin:0 0 6px">Class codes are 3 to 8 letters or numbers, easy for students to type.</p>' +
+    '<div id="secs">' + sectionRow(1) + sectionRow(2) + sectionRow(3) + '</div>' +
+    '<button class="btn2 small" id="more" style="margin-top:6px">+ Another class</button>' +
+    '<div class="row" style="margin-top:14px"><button class="btn" id="ngo">Make my classes</button></div><div class="err" id="nerr"></div></div>' +
     '<footer><a href="#" id="hb">Back to the quizzes</a></footer></div>');
   app.appendChild(c);
   c.querySelector('#hb').onclick = function (e) { e.preventDefault(); renderHome(); };
-  c.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { var t = tsession.use(b.dataset.open); openDashboard(t.code, t.pin); }; });
-  c.querySelectorAll('[data-code]').forEach(function (b) { b.onclick = function () { c.querySelector('#tc').value = b.dataset.code; c.querySelector('#tp').focus(); }; });
   c.querySelector('#tgo').onclick = function () {
-    var code = c.querySelector('#tc').value.trim().toUpperCase(), pin = c.querySelector('#tp').value.trim();
+    var code = c.querySelector('#tc').value.trim().toUpperCase(), pin = c.querySelector('#tp').value.trim(), btn = this;
     c.querySelector('#terr').textContent = '';
-    this.disabled = true; var btn = this;
-    call('results', code, pin).then(function () { openDashboard(code, pin); },
-      function (e) { btn.disabled = false; c.querySelector('#terr').textContent = e.message; });
+    if (!code || !pin) { c.querySelector('#terr').textContent = 'Please type a class code and your PIN.'; return; }
+    busy(btn, true);
+    teacherSignIn(code, pin).then(function () { openDashboard(code, pin); },
+      function (e) { busy(btn, false); c.querySelector('#terr').textContent = e.message; });
+  };
+  var secs = c.querySelector('#secs');
+  c.querySelector('#more').onclick = function () {
+    var n = secs.querySelectorAll('.secrow').length;
+    if (n < 6) secs.appendChild(el(sectionRow(n + 1)));
+    if (n + 1 >= 6) this.style.display = 'none';
   };
   c.querySelector('#ngo').onclick = function () {
-    var t = c.querySelector('#nt').value.trim(), l = c.querySelector('#nl').value.trim(), btn = this;
-    if (!t) { c.querySelector('#nerr').textContent = 'Please type your name.'; return; }
-    btn.disabled = true; btn.textContent = 'Making…';
-    call('createClass', t, l).then(function (cls) {
-      tsession.add({ code: cls.code, pin: cls.pin, teacher: cls.teacher, label: cls.label });
+    var t = c.querySelector('#nt').value.trim(), p1 = c.querySelector('#np').value.trim(), p2 = c.querySelector('#np2').value.trim();
+    var list = readSections(secs), err = c.querySelector('#nerr'), btn = this;
+    err.textContent = '';
+    if (!t) { err.textContent = 'Please type your name.'; return; }
+    if (!/^\d{4,8}$/.test(p1)) { err.textContent = 'Your PIN must be 4 to 8 numbers, for example 2580.'; return; }
+    if (p1 !== p2) { err.textContent = 'The two PINs are not the same. Please type them again.'; return; }
+    if (!list.length) { err.textContent = 'Please type a class code for at least one class.'; return; }
+    busy(btn, true, 'Making…');
+    call('createClasses', t, p1, list).then(function (res) {
+      addClassesToSession(res, p1); tsession.use(res.classes[0].code);
       app.innerHTML = '';
-      var d = el('<div><h1>Your class is ready</h1><div class="card" style="text-align:center">' +
-        '<div class="muted">' + esc(cls.teacher) + (cls.label ? ' · ' + esc(cls.label) : '') + '</div>' +
-        '<p style="font-size:22px;margin:14px 0 0">Students: scan the quiz QR code, then type this class code.</p>' +
-        '<div class="code">' + esc(cls.code) + '</div></div>' +
-        '<div class="card"><b>Your teacher PIN: <span style="font-size:24px">' + esc(cls.pin) + '</span></b>' +
-        '<p class="muted">Write down the code and the PIN. You need both to see results. Do not show the PIN to students. On a shared computer, use Sign out when you finish.</p></div>' +
+      var d = el('<div><h1>Your classes are ready</h1><div class="card" style="text-align:center">' +
+        '<div class="muted">' + esc(res.teacher) + '</div>' +
+        '<p style="font-size:22px;margin:14px 0 0">Students: scan the quiz QR code, then type the class code for their class.</p>' +
+        res.classes.map(function (k) { return '<div class="code">' + esc(k.code) + '</div>' + (k.label ? '<div class="muted">' + esc(k.label) + '</div>' : ''); }).join('') + '</div>' +
+        '<div class="card"><b>Your PIN is the one you just chose.</b>' +
+        '<p class="muted">Write down your class codes and your PIN. You need one class code and the PIN to see results for all your classes. Do not show the PIN to students. On a shared computer, use Sign out when you finish.</p></div>' +
         '<div class="row"><button class="btn" id="seeres">See results</button><button class="btn2" id="bh">All quizzes</button></div></div>');
       app.appendChild(d);
       d.querySelector('#bh').onclick = function () { renderHome(); };
-      d.querySelector('#seeres').onclick = function () { openDashboard(cls.code, cls.pin); };
-    }, function (e) { btn.disabled = false; btn.textContent = 'Make my class code'; c.querySelector('#nerr').textContent = e.message; });
+      d.querySelector('#seeres').onclick = function () { var k = tsession.get(); openDashboard(k.code, k.pin); };
+    }, function (e) { busy(btn, false, 'Make my classes'); err.textContent = e.message; });
+  };
+}
+
+// Signed in: list the classes, add a class, add an older class, change the PIN, sign out.
+function renderTeacherHome(sess) {
+  var c = el('<div><h1>For teachers</h1>' +
+    '<div class="card"><h2>Your classes</h2><p class="muted">Signed in' + (sess.teacher ? ' as ' + esc(sess.teacher) : '') + ' on this tab.</p>' +
+    sess.classes.map(function (k) { return '<div class="row" style="margin:8px 0"><span><b>Class ' + esc(k.code) + '</b>' + (k.label ? ' · ' + esc(k.label) : '') + '</span><span class="spacer"></span><button class="btn small" data-open="' + esc(k.code) + '">See results</button></div>'; }).join('') +
+    '<div class="row" style="margin-top:14px"><button class="btn2" id="out">Sign out</button><span class="muted">On a shared computer, always sign out when you finish.</span></div></div>' +
+    '<div class="card"><h2>Add a class</h2><p class="muted">It will use the same PIN as your other classes.</p>' +
+    '<div id="asecs">' + sectionRow(1) + '</div>' +
+    '<div class="row" style="margin-top:12px"><button class="btn" id="ago">Add class</button></div><div class="err" id="aerr"></div></div>' +
+    '<div class="card"><h2>Add a class you made before</h2><p class="muted">If you made a class with a different PIN, type its class code and that PIN. After this, your PIN opens it too.</p>' +
+    '<label for="lc">Class code</label><input type="text" id="lc" maxlength="8" autocapitalize="characters" autocomplete="off">' +
+    '<label for="lp">That class\'s PIN</label><input type="password" id="lp" inputmode="numeric" autocomplete="off">' +
+    '<div class="row" style="margin-top:12px"><button class="btn" id="lgo">Add it</button></div><div class="err" id="lerr"></div></div>' +
+    '<div class="card"><h2>Change your PIN</h2><p class="muted">The new PIN works for all your classes.</p>' +
+    '<label for="cp">New PIN (4 to 8 numbers)</label><input type="password" id="cp" inputmode="numeric" maxlength="8" autocomplete="new-password">' +
+    '<label for="cp2">Type it again</label><input type="password" id="cp2" inputmode="numeric" maxlength="8" autocomplete="new-password">' +
+    '<div class="row" style="margin-top:12px"><button class="btn" id="cgo">Change PIN</button></div><div class="err" id="cerr"></div></div>' +
+    '<footer><a href="#" id="hb">Back to the quizzes</a></footer></div>');
+  app.appendChild(c);
+  c.querySelector('#hb').onclick = function (e) { e.preventDefault(); renderHome(); };
+  c.querySelector('#out').onclick = teacherSignOut;
+  c.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { var t = tsession.use(b.dataset.open); openDashboard(t.code, t.pin); }; });
+  function done(res, pin, msg) {
+    addClassesToSession(res, pin); tsession.use(sess.code);
+    renderTeacher();
+    var root = app.firstElementChild; root.insertBefore(el('<div class="plain">' + esc(msg) + '</div>'), root.children[1]);
+  }
+  c.querySelector('#ago').onclick = function () {
+    var list = readSections(c.querySelector('#asecs')), err = c.querySelector('#aerr'), btn = this;
+    err.textContent = '';
+    if (!list.length || !list[0].code) { err.textContent = 'Please type a class code.'; return; }
+    busy(btn, true);
+    call('addSections', sess.code, sess.pin, list).then(function (res) { done(res, sess.pin, 'Class ' + list[0].code + ' is ready. Students can join with that code.'); },
+      function (e) { busy(btn, false); err.textContent = e.message; });
+  };
+  c.querySelector('#lgo').onclick = function () {
+    var code = c.querySelector('#lc').value.trim().toUpperCase(), pin = c.querySelector('#lp').value.trim(), err = c.querySelector('#lerr'), btn = this;
+    err.textContent = '';
+    if (!code || !pin) { err.textContent = 'Please type the class code and its PIN.'; return; }
+    busy(btn, true);
+    call('linkClass', sess.code, sess.pin, code, pin).then(function (res) { done(res, sess.pin, 'Class ' + code + ' now opens with your PIN.'); },
+      function (e) { busy(btn, false); err.textContent = e.message; });
+  };
+  c.querySelector('#cgo').onclick = function () {
+    var p1 = c.querySelector('#cp').value.trim(), p2 = c.querySelector('#cp2').value.trim(), err = c.querySelector('#cerr'), btn = this;
+    err.textContent = '';
+    if (!/^\d{4,8}$/.test(p1)) { err.textContent = 'Your PIN must be 4 to 8 numbers, for example 2580.'; return; }
+    if (p1 !== p2) { err.textContent = 'The two PINs are not the same. Please type them again.'; return; }
+    busy(btn, true);
+    call('changePin', sess.code, sess.pin, p1).then(function (res) { done(res, p1, 'Your PIN is changed for all your classes. Use the new PIN next time.'); },
+      function (e) { busy(btn, false); err.textContent = e.message; });
   };
 }
 
@@ -861,7 +952,7 @@ function wireBar(c, redraw, qid) {
   c.querySelector('#names').onchange = function () { T.showNames = this.checked; redraw(); };
   c.querySelector('#rf').onclick = function () { refreshData(redraw); };
   c.querySelector('#sq').onclick = function () { setWide(false); renderHome(); };
-  c.querySelector('#out').onclick = function () { tsession.del(); setWide(false); renderTeacher(); };
+  c.querySelector('#out').onclick = teacherSignOut;
 }
 
 function firstTries(qid) {
